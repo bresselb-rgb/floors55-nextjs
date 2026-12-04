@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Console | Floors 55</title>
+    <meta name="robots" content="noindex, nofollow">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <script>
@@ -91,6 +92,11 @@
                 Platform Overview
             </a>
 
+            <a href="#" onclick="window.showTab('seo')" id="nav-seo" class="nav-item flex items-center gap-3 px-4 py-2.5 hover:bg-gray-800 rounded-lg transition-colors text-gray-400 text-sm font-semibold">
+                <svg class="w-4 h-4 text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" /></svg>
+                SEO Site Auditor
+            </a>
+
             <a href="db-manager.html" class="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-800 rounded-lg transition-colors text-gold text-sm font-bold">
                 <svg class="w-4 h-4 text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
@@ -102,7 +108,7 @@
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" /></svg>
                 Provision New Pro
             </a>
-            <a href="https://floors55pro.com" target="_blank" class="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-800 rounded-lg transition-colors text-gray-400 text-sm font-semibold">
+            <a href="https://www.floors55pro.com" target="_blank" class="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-800 rounded-lg transition-colors text-gray-400 text-sm font-semibold">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
                 View Public Site ↗
             </a>
@@ -379,6 +385,109 @@
                     </div>
                 </div>
              </div>
+        </div>
+
+        <!-- SEO SITE AUDITOR TAB -->
+        <div id="tab-seo" class="hidden flex-1 flex flex-col overflow-hidden bg-gray-50">
+            <header class="bg-white h-16 border-b border-gray-200 flex items-center justify-between px-6 shrink-0 shadow-sm">
+                <div>
+                    <h2 class="text-lg font-bold text-gray-800">SEO Site Auditor &amp; Indexing Monitor</h2>
+                    <p class="text-[10px] text-gray-400 uppercase font-black tracking-wider">www.floors55pro.com &bull; Live Crawl &amp; Search Console</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="window.exportSeoAuditCsv()" class="bg-gray-100 text-gray-700 px-3.5 py-2 rounded-lg font-bold text-xs hover:bg-gray-200 transition-colors uppercase tracking-wider">⬇ CSV</button>
+                    <button onclick="window.runFullSeoAudit()" id="btn-run-seo-audit" class="bg-black text-white px-4 py-2 rounded-lg font-black text-xs hover:bg-gold hover:text-black transition-colors uppercase tracking-widest">↻ Run Full Site Audit</button>
+                </div>
+            </header>
+
+            <div class="flex-1 overflow-auto p-6 space-y-6">
+                <!-- Progress Bar -->
+                <div id="seo-progress-wrap" class="hidden bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+                    <div class="w-full bg-gray-100 h-2 rounded-full overflow-hidden mb-2">
+                        <div id="seo-progress-bar" class="bg-gold h-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <div id="seo-progress-text" class="text-xs text-gray-600 font-semibold">Initializing crawl...</div>
+                </div>
+
+                <!-- Summary KPI Cards -->
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+                        <div class="text-[10px] font-black uppercase text-gray-400 tracking-wider">Sitemap URLs</div>
+                        <div class="text-2xl font-black text-gray-900 font-mono mt-1" id="seo-stat-total">0</div>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+                        <div class="text-[10px] font-black uppercase text-gray-400 tracking-wider">Avg SEO Score</div>
+                        <div class="text-2xl font-black text-gold font-mono mt-1" id="seo-stat-score">--</div>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl border border-rose-200 shadow-sm">
+                        <div class="text-[10px] font-black uppercase text-rose-500 tracking-wider">Critical Errors</div>
+                        <div class="text-2xl font-black text-rose-600 font-mono mt-1" id="seo-stat-fails">0</div>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl border border-amber-200 shadow-sm">
+                        <div class="text-[10px] font-black uppercase text-amber-600 tracking-wider">Warnings</div>
+                        <div class="text-2xl font-black text-amber-600 font-mono mt-1" id="seo-stat-warns">0</div>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl border border-emerald-200 shadow-sm">
+                        <div class="text-[10px] font-black uppercase text-emerald-600 tracking-wider">Clean Pages</div>
+                        <div class="text-2xl font-black text-emerald-600 font-mono mt-1" id="seo-stat-passes">0</div>
+                    </div>
+                </div>
+
+                <!-- Site-Level Infrastructure Checks -->
+                <div id="seo-infra-checks" class="grid grid-cols-1 md:grid-cols-4 gap-3"></div>
+
+                <!-- Google Search Console Panel -->
+                <div id="seo-gsc-panel"></div>
+
+                <!-- Single URL Live Inspector -->
+                <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+                    <div class="flex flex-wrap gap-2 items-center">
+                        <input type="text" id="seo-inspect-input" placeholder="Spot-check any path or URL (e.g. /product/wonderland-ii or /service-areas/lake-oswego-or)" class="flex-1 min-w-[260px] px-3.5 py-2 border border-gray-300 rounded-lg text-xs font-mono outline-none focus:border-gold bg-gray-50">
+                        <button onclick="window.inspectSingleSeoUrl()" id="btn-seo-inspect" class="bg-black text-white px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider hover:bg-gold hover:text-black transition-colors">Inspect Live URL</button>
+                    </div>
+                    <div id="seo-inspect-result" class="hidden mt-4 bg-gray-50 border border-gray-200 rounded-xl p-4"></div>
+                </div>
+
+                <!-- Audited URLs Table -->
+                <div class="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-gray-200 flex flex-wrap gap-3 items-center justify-between bg-gray-50">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="text" id="seo-search" oninput="window.filterSeoTable()" placeholder="Filter URL, title, description, or issue (e.g. 491-1776)..." class="px-3 py-1.5 border border-gray-300 rounded-lg text-xs outline-none focus:border-gold w-72 bg-white">
+                            <select id="seo-health-filter" onchange="window.filterSeoTable()" class="px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs bg-white font-bold text-gray-700 outline-none focus:border-gold">
+                                <option value="all">Status: All</option>
+                                <option value="fail">✕ Errors Only</option>
+                                <option value="warn">⚠ Warnings Only</option>
+                                <option value="pass">✓ Healthy Only</option>
+                            </select>
+                            <select id="seo-group-filter" onchange="window.filterSeoTable()" class="px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs bg-white font-bold text-gray-700 outline-none focus:border-gold">
+                                <option value="all">Section: All</option>
+                                <option value="Core">Core Pages</option>
+                                <option value="Categories">Categories</option>
+                                <option value="Service Areas">Service Areas</option>
+                                <option value="Products">Products</option>
+                            </select>
+                        </div>
+                        <div id="seo-results-count" class="text-[11px] font-bold text-gray-400">Ready to scan</div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse min-w-[950px]">
+                            <thead class="bg-gray-50 border-b border-gray-200 text-[10px] uppercase font-black text-gray-400 tracking-wider">
+                                <tr>
+                                    <th class="w-[24%] px-4 py-2.5">URL &amp; Response</th>
+                                    <th class="w-[30%] px-4 py-2.5">Live Title &amp; Meta Description</th>
+                                    <th class="w-[16%] px-4 py-2.5">H1 &amp; Schema</th>
+                                    <th class="w-[20%] px-4 py-2.5">Detected Issues</th>
+                                    <th class="w-[10%] px-4 py-2.5 text-right">Score</th>
+                                </tr>
+                            </thead>
+                            <tbody id="seo-table-body">
+                                <tr><td colspan="5" class="px-6 py-10 text-center text-xs text-gray-400 italic">Click "Run Full Site Audit" above to crawl your live sitemap pages.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
         </div>
     </main>
 
@@ -2588,7 +2697,7 @@
         window.logoutStaff = async () => { try { await signOut(auth); window.location.reload(); } catch (err) { console.error(err); } };
         
         window.showTab = (t) => { 
-            ['dashboard', 'pricing', 'quotes', 'samples', 'messages', 'partners', 'staff', 'settings'].forEach(tab => {
+            ['dashboard', 'seo', 'pricing', 'quotes', 'samples', 'messages', 'partners', 'staff', 'settings'].forEach(tab => {
                 const tabEl = document.getElementById(`tab-${tab}`);
                 const navEl = document.getElementById(`nav-${tab}`);
                 if (tabEl) tabEl.classList.add('hidden');
@@ -3302,6 +3411,340 @@
                 btn.innerText = originalLabel;
                 btn.disabled = false;
             }
+        };
+
+        // --- LIVE SEO AUDITOR LOGIC ---
+        window.seoAuditMaster = [];
+        window.seoGscData = null;
+        window.seoAuditRunning = false;
+
+        function seoEsc(str = '') {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        window.runFullSeoAudit = async () => {
+            if (window.seoAuditRunning || !auth.currentUser) return;
+            window.seoAuditRunning = true;
+
+            const btn = document.getElementById('btn-run-seo-audit');
+            const progWrap = document.getElementById('seo-progress-wrap');
+            const progBar = document.getElementById('seo-progress-bar');
+            const progText = document.getElementById('seo-progress-text');
+
+            btn.disabled = true;
+            btn.innerText = 'Scanning Sitemap...';
+            progWrap.classList.remove('hidden');
+            progBar.style.width = '5%';
+            progText.innerText = 'Discovering sitemap.xml, robots.txt & Search Console status...';
+
+            try {
+                const idToken = await auth.currentUser.getIdToken();
+                const discRes = await fetch('/api/admin/seo-audit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idToken}` },
+                    body: JSON.stringify({ action: 'discover' })
+                });
+                const discData = await discRes.json();
+                if (!discRes.ok) throw new Error(discData.error || 'Discovery failed.');
+
+                window.renderSeoInfraChecks(discData.checks || []);
+                window.seoGscData = discData.gsc || null;
+                window.renderSeoGscPanel(window.seoGscData);
+
+                const urls = discData.urls || [];
+                window.seoAuditMaster = [];
+                window.filterSeoTable();
+
+                const batchSize = 12;
+                for (let i = 0; i < urls.length; i += batchSize) {
+                    const slice = urls.slice(i, i + batchSize);
+                    const done = Math.min(i + slice.length, urls.length);
+                    const pct = Math.round((done / Math.max(urls.length, 1)) * 100);
+                    btn.innerText = `Auditing ${done}/${urls.length}...`;
+                    progBar.style.width = `${pct}%`;
+                    progText.innerText = `Crawling live HTML, titles, canonicals, schema & phone hygiene (${done} of ${urls.length} URLs)...`;
+
+                    const batchRes = await fetch('/api/admin/seo-audit', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idToken}` },
+                        body: JSON.stringify({ action: 'audit_batch', urls: slice })
+                    });
+                    const batchData = await batchRes.json();
+                    if (batchRes.ok && Array.isArray(batchData.results)) {
+                        window.seoAuditMaster.push(...batchData.results);
+                        window.updateSeoSummaryCards();
+                        window.filterSeoTable();
+                    }
+                }
+
+                progText.innerText = `Completed live audit of ${window.seoAuditMaster.length} URLs at ${new Date().toLocaleTimeString()}.`;
+                showToast(`SEO Audit complete (${window.seoAuditMaster.length} pages scanned)!`);
+            } catch (err) {
+                console.error(err);
+                window.customAlert('SEO Audit Error', err.message);
+            } finally {
+                window.seoAuditRunning = false;
+                btn.disabled = false;
+                btn.innerText = '↻ Run Full Site Audit';
+            }
+        };
+
+        window.inspectSingleSeoUrl = async (overrideUrl = null) => {
+            if (!auth.currentUser) return;
+            const input = document.getElementById('seo-inspect-input');
+            const targetUrl = (overrideUrl || input.value || '').trim();
+            if (!targetUrl) return window.customAlert('Enter URL', 'Paste a path like /product/wonderland-ii or a full URL to inspect.');
+            if (overrideUrl) input.value = overrideUrl;
+
+            const btn = document.getElementById('btn-seo-inspect');
+            const out = document.getElementById('seo-inspect-result');
+            btn.disabled = true;
+            btn.innerText = 'Checking...';
+            out.classList.remove('hidden');
+            out.innerHTML = '<div class="text-xs text-gray-500 italic">Fetching live HTML & Search Console index status...</div>';
+
+            try {
+                const idToken = await auth.currentUser.getIdToken();
+                const res = await fetch('/api/admin/seo-audit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idToken}` },
+                    body: JSON.stringify({ action: 'inspect_url', url: targetUrl })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Inspection failed.');
+
+                const p = data.pageAudit;
+                const existingIdx = window.seoAuditMaster.findIndex(item => item.url === p.url);
+                if (existingIdx > -1) {
+                    window.seoAuditMaster[existingIdx] = p;
+                } else {
+                    window.seoAuditMaster.unshift(p);
+                }
+                window.updateSeoSummaryCards();
+                window.filterSeoTable();
+
+                const gscHtml = data.gscInspection
+                    ? `<div class="mt-3 pt-3 border-t border-gray-200 grid grid-cols-1 md:grid-cols-4 gap-2 text-xs">
+                        <div><span class="text-[10px] font-black uppercase text-gray-400 block">Google Verdict</span><span class="font-bold ${data.gscInspection.verdict === 'PASS' ? 'text-emerald-700' : 'text-amber-700'}">${seoEsc(data.gscInspection.verdict)}</span></div>
+                        <div><span class="text-[10px] font-black uppercase text-gray-400 block">Coverage State</span><span class="font-semibold">${seoEsc(data.gscInspection.coverageState)}</span></div>
+                        <div><span class="text-[10px] font-black uppercase text-gray-400 block">Last Googlebot Crawl</span><span class="font-mono">${data.gscInspection.lastCrawlTime ? new Date(data.gscInspection.lastCrawlTime).toLocaleString() : 'Never'}</span></div>
+                        <div><span class="text-[10px] font-black uppercase text-gray-400 block">Google Canonical</span><span class="font-mono text-[11px] break-all">${seoEsc(data.gscInspection.googleCanonical || '--')}</span></div>
+                       </div>`
+                    : '';
+
+                const issuesPills = p.issues.length === 0
+                    ? '<span class="bg-emerald-100 text-emerald-800 text-[10px] font-black px-2.5 py-1 rounded">✓ Zero On-Page Issues Found</span>'
+                    : p.issues.map(iss => `<span class="${iss.severity === 'fail' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'} text-[10px] font-bold px-2.5 py-1 rounded inline-block mr-1.5 mb-1.5">${iss.severity === 'fail' ? '✕' : '⚠'} ${seoEsc(iss.msg)}</span>`).join('');
+
+                out.innerHTML = `
+                    <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+                        <a href="${seoEsc(p.url)}" target="_blank" class="font-mono text-xs font-bold text-blue-600 hover:underline">${seoEsc(p.url)} ↗</a>
+                        <span class="text-xs font-black">HTTP ${p.status} &bull; ${p.ms}ms &bull; Score: ${p.score}/100</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs mb-2">
+                        <div class="bg-white p-2.5 rounded border border-gray-200"><span class="text-[9px] font-black uppercase text-gray-400 block">Live Title (${p.titleLen} chars)</span><span class="font-bold text-gray-900">${seoEsc(p.title || '(Missing)')}</span></div>
+                        <div class="bg-white p-2.5 rounded border border-gray-200"><span class="text-[9px] font-black uppercase text-gray-400 block">Live H1 (${p.h1Count}) &amp; Schema</span><span class="font-semibold text-gray-800">${seoEsc(p.h1 || '(Missing H1)')}</span> <span class="text-[10px] text-indigo-600 font-mono ml-1">[${seoEsc(p.schemaTypes.join(', ') || 'No JSON-LD')}]</span></div>
+                    </div>
+                    <div class="bg-white p-2.5 rounded border border-gray-200 text-xs mb-2"><span class="text-[9px] font-black uppercase text-gray-400 block">Live Meta Description (${p.descLen} chars)</span><span class="text-gray-700">${seoEsc(p.description || '(Missing)')}</span></div>
+                    <div>${issuesPills}</div>
+                    ${gscHtml}
+                `;
+            } catch (err) {
+                out.innerHTML = `<div class="text-xs text-red-600 font-bold">${seoEsc(err.message)}</div>`;
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Inspect Live URL';
+            }
+        };
+
+        window.renderSeoInfraChecks = (checks) => {
+            const box = document.getElementById('seo-infra-checks');
+            if (!box) return;
+            box.innerHTML = checks.map(c => {
+                const badge = c.status === 'pass'
+                    ? '<span class="text-emerald-600 font-black">✓</span>'
+                    : c.status === 'warn'
+                    ? '<span class="text-amber-600 font-black">⚠</span>'
+                    : '<span class="text-rose-600 font-black">✕</span>';
+                return `<div class="bg-white p-3.5 rounded-xl border border-gray-200 flex items-start gap-2.5 shadow-sm">
+                    <div class="text-sm mt-0.5">${badge}</div>
+                    <div>
+                        <div class="text-xs font-bold text-gray-900">${seoEsc(c.label)}</div>
+                        <div class="text-[11px] text-gray-500 mt-0.5">${seoEsc(c.detail)}</div>
+                    </div>
+                </div>`;
+            }).join('');
+        };
+
+        window.renderSeoGscPanel = (gsc) => {
+            const panel = document.getElementById('seo-gsc-panel');
+            if (!panel) return;
+            if (!gsc || !gsc.connected) {
+                panel.innerHTML = `<div class="bg-amber-50/70 border border-amber-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <div class="text-xs font-black uppercase tracking-wider text-amber-900">Google Search Console API (Optional Add-On)</div>
+                        <div class="text-xs text-amber-800 mt-0.5">${seoEsc(gsc?.reason || 'Not connected yet — live HTML & sitemap auditing works without it.')}</div>
+                    </div>
+                    <span class="text-[10px] font-mono bg-white border border-amber-200 px-2.5 py-1 rounded text-amber-900">GSC_CLIENT_EMAIL + GSC_PRIVATE_KEY</span>
+                </div>`;
+                return;
+            }
+
+            const qRows = (gsc.topQueries || []).slice(0, 10).map(q => `
+                <tr class="border-b border-gray-100 text-xs">
+                    <td class="py-1.5 pr-3 font-semibold text-gray-800">${seoEsc(q.query)}</td>
+                    <td class="py-1.5 px-2 text-right font-mono font-bold text-gray-900">${q.clicks}</td>
+                    <td class="py-1.5 px-2 text-right font-mono text-gray-600">${q.impressions}</td>
+                    <td class="py-1.5 px-2 text-right font-mono text-gray-600">${q.ctr}%</td>
+                    <td class="py-1.5 pl-2 text-right font-mono text-gold font-bold">${q.position}</td>
+                </tr>
+            `).join('');
+
+            panel.innerHTML = `<div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-4">
+                <div class="flex flex-wrap justify-between items-center gap-2 border-b border-gray-100 pb-3">
+                    <div>
+                        <span class="bg-emerald-100 text-emerald-800 text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider mr-2">● GSC Live</span>
+                        <span class="text-sm font-black text-gray-900">${seoEsc(gsc.siteUrl)}</span>
+                    </div>
+                    <span class="text-xs text-gray-400 font-mono">28-Day Window: ${seoEsc(gsc.dateRange)}</span>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-100"><div class="text-[10px] font-black uppercase text-gray-400">28d Clicks</div><div class="text-2xl font-black text-gray-900 font-mono mt-1">${gsc.totals.clicks.toLocaleString()}</div></div>
+                    <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-100"><div class="text-[10px] font-black uppercase text-gray-400">28d Impressions</div><div class="text-2xl font-black text-gray-900 font-mono mt-1">${gsc.totals.impressions.toLocaleString()}</div></div>
+                    <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-100"><div class="text-[10px] font-black uppercase text-gray-400">Avg CTR</div><div class="text-2xl font-black text-gray-900 font-mono mt-1">${gsc.totals.ctr}%</div></div>
+                    <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-100"><div class="text-[10px] font-black uppercase text-gray-400">Avg Position</div><div class="text-2xl font-black text-gold font-mono mt-1">${gsc.totals.position}</div></div>
+                </div>
+                ${qRows ? `<div><div class="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-2">Top Search Queries</div><div class="overflow-x-auto"><table class="w-full text-left"><thead><tr class="text-[10px] uppercase text-gray-400 border-b"><th class="pb-1">Query</th><th class="pb-1 text-right">Clicks</th><th class="pb-1 text-right">Impr.</th><th class="pb-1 text-right">CTR</th><th class="pb-1 text-right">Pos</th></tr></thead><tbody>${qRows}</tbody></table></div></div>` : ''}
+            </div>`;
+        };
+
+        window.updateSeoSummaryCards = () => {
+            const total = window.seoAuditMaster.length;
+            const fails = window.seoAuditMaster.filter(p => p.health === 'fail').length;
+            const warns = window.seoAuditMaster.filter(p => p.health === 'warn').length;
+            const passes = window.seoAuditMaster.filter(p => p.health === 'pass').length;
+            const avgScore = total > 0 ? Math.round(window.seoAuditMaster.reduce((s, p) => s + p.score, 0) / total) : 0;
+
+            document.getElementById('seo-stat-total').innerText = total;
+            document.getElementById('seo-stat-score').innerText = total > 0 ? `${avgScore}/100` : '--';
+            document.getElementById('seo-stat-fails').innerText = fails;
+            document.getElementById('seo-stat-warns').innerText = warns;
+            document.getElementById('seo-stat-passes').innerText = passes;
+        };
+
+        window.filterSeoTable = () => {
+            const q = (document.getElementById('seo-search')?.value || '').toLowerCase().trim();
+            const healthFilter = document.getElementById('seo-health-filter')?.value || 'all';
+            const groupFilter = document.getElementById('seo-group-filter')?.value || 'all';
+
+            const filtered = window.seoAuditMaster.filter(p => {
+                if (healthFilter !== 'all' && p.health !== healthFilter) return false;
+                if (groupFilter !== 'all' && p.group !== groupFilter) return false;
+                if (!q) return true;
+                const issueText = (p.issues || []).map(i => i.msg).join(' ').toLowerCase();
+                return (
+                    p.url.toLowerCase().includes(q) ||
+                    (p.title || '').toLowerCase().includes(q) ||
+                    (p.description || '').toLowerCase().includes(q) ||
+                    issueText.includes(q)
+                );
+            });
+
+            filtered.sort((a, b) => a.score - b.score);
+
+            const countEl = document.getElementById('seo-results-count');
+            if (countEl) countEl.innerText = `Showing ${filtered.length} of ${window.seoAuditMaster.length} Audited URLs`;
+
+            const tbody = document.getElementById('seo-table-body');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="px-6 py-10 text-center text-xs text-gray-400 italic">Click "Run Full Site Audit" above to crawl your live sitemap pages, or adjust your filters.</td></tr>';
+                return;
+            }
+
+            filtered.forEach(p => {
+                const shortPath = p.url.replace(/^https?:\/\/(www\.)?floors55pro\.com/i, '') || '/';
+                const gscPage = window.seoGscData?.pageMetrics?.[p.url];
+                const gscBadge = gscPage
+                    ? `<span class="text-[10px] font-mono bg-blue-50 text-blue-700 border border-blue-100 px-1.5 py-0.5 rounded ml-1.5">${gscPage.clicks} clk / ${gscPage.impressions} imp (pos ${gscPage.position})</span>`
+                    : '';
+
+                const statusPill = p.health === 'fail'
+                    ? `<span class="bg-rose-100 text-rose-800 text-[10px] font-black px-2 py-0.5 rounded uppercase">✕ Error (${p.score})</span>`
+                    : p.health === 'warn'
+                    ? `<span class="bg-amber-100 text-amber-800 text-[10px] font-black px-2 py-0.5 rounded uppercase">⚠ Warn (${p.score})</span>`
+                    : `<span class="bg-emerald-100 text-emerald-800 text-[10px] font-black px-2 py-0.5 rounded uppercase">✓ Healthy (${p.score})</span>`;
+
+                const issueList = p.issues.length === 0
+                    ? '<span class="text-[11px] text-emerald-600 font-semibold">All checks passed</span>'
+                    : p.issues.map(i => `<div class="text-[11px] ${i.severity === 'fail' ? 'text-rose-600 font-bold' : 'text-amber-700 font-medium'}">${i.severity === 'fail' ? '✕' : '⚠'} ${seoEsc(i.msg)}</div>`).join('');
+
+                const schemaLabel = p.schemaTypes && p.schemaTypes.length > 0
+                    ? `<span class="text-[9px] bg-indigo-50 text-indigo-700 border border-indigo-100 px-1.5 py-0.5 rounded font-mono">${seoEsc(p.schemaTypes.join(', '))}</span>`
+                    : `<span class="text-[9px] text-gray-400 font-mono">No Schema</span>`;
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-gray-50 border-b border-gray-100 align-top transition-colors';
+                tr.innerHTML = `
+                    <td class="px-4 py-3">
+                        <div class="flex flex-wrap items-center gap-1">
+                            <a href="${seoEsc(p.url)}" target="_blank" class="font-mono text-xs font-bold text-gray-900 hover:text-gold break-all">${seoEsc(shortPath)} ↗</a>
+                            ${gscBadge}
+                        </div>
+                        <div class="text-[10px] text-gray-400 mt-1 uppercase font-bold">${seoEsc(p.group)} &bull; HTTP ${p.status} &bull; ${p.ms}ms</div>
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="text-xs font-bold text-gray-800 leading-snug">${seoEsc(p.title || '(No Title)')} <span class="text-[10px] font-mono ${p.titleLen > 60 ? 'text-amber-600 font-black' : 'text-gray-400'}">(${p.titleLen}c)</span></div>
+                        <div class="text-[11px] text-gray-500 mt-1 line-clamp-2">${seoEsc(p.description || '(No Meta Description)')} <span class="text-[10px] font-mono text-gray-400">(${p.descLen}c)</span></div>
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="text-[11px] font-semibold text-gray-700 truncate" title="${seoEsc(p.h1)}">H1: ${seoEsc(p.h1 || '--')}</div>
+                        <div class="mt-1 flex flex-wrap gap-1 items-center">${schemaLabel} ${p.ogImage ? '<span class="text-[9px] bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded font-bold">OG✓</span>' : ''}</div>
+                    </td>
+                    <td class="px-4 py-3 space-y-0.5">${issueList}</td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                        <div>${statusPill}</div>
+                        <button onclick="window.inspectSingleSeoUrl('${seoEsc(p.url)}')" class="mt-2 text-[10px] font-black uppercase tracking-wider text-gold hover:text-black">↻ Re-Check</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        };
+
+        window.exportSeoAuditCsv = () => {
+            if (!window.seoAuditMaster.length) return window.customAlert('No Data Yet', 'Run the site audit first before exporting CSV.');
+            const rows = [
+                ['URL', 'Group', 'HTTP Status', 'Score', 'Health', 'Title Length', 'Title', 'Description Length', 'H1', 'Schema Types', 'Issues']
+            ];
+            window.seoAuditMaster.forEach(p => {
+                rows.push([
+                    p.url,
+                    p.group,
+                    p.status,
+                    p.score,
+                    p.health,
+                    p.titleLen,
+                    p.title,
+                    p.descLen,
+                    p.h1,
+                    (p.schemaTypes || []).join(' | '),
+                    (p.issues || []).map(i => `[${i.severity.toUpperCase()}] ${i.msg}`).join('; ')
+                ]);
+            });
+            const csv = rows.map(r => r.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `floors55pro-seo-audit-${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
         };
 
         initAdmin();
