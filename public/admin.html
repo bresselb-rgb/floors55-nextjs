@@ -297,7 +297,7 @@
             
             <div class="bg-white px-6 py-2.5 border-b border-gray-200 flex flex-wrap gap-3 items-center justify-between shrink-0">
                 <div class="flex items-center gap-2">
-                    <input type="text" id="partners-search" placeholder="Search business, applicant, email..." oninput="window.filterPartnersList()" class="px-3 py-1.5 border border-gray-200 text-xs rounded-lg outline-none focus:border-gold w-72 bg-gray-50">
+                    <input type="text" id="partners-search" placeholder="Search business, applicant, email, CCB #..." oninput="window.filterPartnersList()" class="px-3 py-1.5 border border-gray-200 text-xs rounded-lg outline-none focus:border-gold w-72 bg-gray-50">
                     <select id="partners-status-filter" onchange="window.filterPartnersList()" class="px-3 py-1.5 border border-gray-200 text-xs rounded-lg bg-gray-50 outline-none focus:border-gold text-gray-600">
                         <option value="all">All Partners</option>
                         <option value="pending">Pending Applications</option>
@@ -678,6 +678,24 @@
                     <button type="submit" id="create-acc-btn" class="bg-black text-white px-6 py-2 rounded font-bold uppercase text-xs hover:bg-gold hover:text-black transition-colors">Provision User</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- PARTNER / PRO APPLICATION DETAILS MODAL -->
+    <div id="partner-details-modal" class="hidden fixed inset-0 bg-black/60 z-[75] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl max-h-[90vh] overflow-y-auto border-t-4 border-gold">
+            <div class="flex justify-between items-start mb-4 pb-3 border-b border-gray-100">
+                <div>
+                    <h3 class="text-lg font-black text-gray-900" id="partner-details-title">Application Details</h3>
+                    <p class="text-xs text-gray-500 mt-0.5" id="partner-details-subtitle"></p>
+                </div>
+                <button type="button" onclick="document.getElementById('partner-details-modal').classList.add('hidden')" class="text-gray-400 hover:text-black text-2xl leading-none font-bold">&times;</button>
+            </div>
+            <div id="partner-details-body" class="space-y-2 text-xs"></div>
+            <div class="flex justify-between items-center mt-6 pt-4 border-t border-gray-100">
+                <a href="https://search.ccb.state.or.us/search/" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-blue-600 hover:underline">Verify on Oregon CCB Lookup ↗</a>
+                <button type="button" onclick="document.getElementById('partner-details-modal').classList.add('hidden')" class="bg-black text-white px-5 py-2 rounded-lg font-bold text-xs uppercase tracking-widest hover:bg-gold hover:text-black transition-colors">Close</button>
+            </div>
         </div>
     </div>
 
@@ -2453,7 +2471,10 @@
             });
 
             const filtered = combinedList.filter(item => {
-                const searchStr = `${item.business || ''} ${item.name || ''} ${item.email || ''} ${item.phone || ''}`.toLowerCase();
+                const matchedReq = item.type === 'pro' ? findMatchingApplication(item) : item;
+                const ccbVal = resolveCcbValue(item, matchedReq);
+                const tradeVal = item.trade || matchedReq?.trade || '';
+                const searchStr = `${item.business || ''} ${item.name || ''} ${item.email || ''} ${item.phone || ''} ${ccbVal} ${tradeVal}`.toLowerCase();
                 const matchesSearch = searchStr.includes(query);
                 
                 let matchesStatus = true;
@@ -2467,6 +2488,143 @@
             renderPartnersHTML(filtered);
         };
 
+        function findMatchingApplication(proItem) {
+            if (!proItem || !requestsMaster.length) return null;
+            if (proItem.applicationId) {
+                const byId = requestsMaster.find(r => r.id === proItem.applicationId);
+                if (byId) return byId;
+            }
+            const cleanEmail = (proItem.email || '').toLowerCase().trim();
+            const cleanPhone = (proItem.phone || '').replace(/\D/g, '');
+            const cleanBiz = (proItem.business || '').toLowerCase().trim();
+            const cleanName = (proItem.name || '').toLowerCase().trim();
+            return requestsMaster.find(r => {
+                if (cleanEmail && (r.email || '').toLowerCase().trim() === cleanEmail) return true;
+                const reqPhone = (r.phone || '').replace(/\D/g, '');
+                if (cleanPhone.length >= 7 && reqPhone === cleanPhone) return true;
+                if (cleanBiz && (r.business || '').toLowerCase().trim() === cleanBiz) return true;
+                if (cleanName && (r.name || '').toLowerCase().trim() === cleanName) return true;
+                return false;
+            }) || null;
+        }
+
+        function resolveCcbValue(primary, fallback = null) {
+            const keys = ['ccb', 'ccbNumber', 'ccb_number', 'license', 'licenseNumber', 'license_number', 'contractorLicense'];
+            for (const k of keys) {
+                const v = primary?.[k] ?? fallback?.[k];
+                if (v !== undefined && v !== null && String(v).trim() !== '') return String(v).trim();
+            }
+            return '';
+        }
+
+        window.viewPartnerDetails = (type, id) => {
+            const record = type === 'applicant'
+                ? requestsMaster.find(r => r.id === id)
+                : prosMaster.find(p => p.id === id);
+            if (!record) return window.customAlert('Not Found', 'Could not locate partner record.');
+
+            const linkedReq = type === 'pro' ? findMatchingApplication(record) : null;
+            const merged = { ...(linkedReq || {}), ...record };
+            const ccbVal = resolveCcbValue(record, linkedReq);
+
+            document.getElementById('partner-details-title').innerText = merged.business || merged.name || 'Partner Application';
+            document.getElementById('partner-details-subtitle').innerText = type === 'applicant' ? 'Pending Trade Application' : 'Approved Pro Account';
+
+            const labelMap = {
+                business: 'Business / Company',
+                company: 'Company',
+                name: 'Contact Name',
+                email: 'Email Address',
+                phone: 'Phone Number',
+                trade: 'Trade / Role',
+                businessType: 'Business Type',
+                ccb: 'CCB / License #',
+                ccbNumber: 'CCB / License #',
+                ccb_number: 'CCB / License #',
+                license: 'License #',
+                licenseNumber: 'License #',
+                taxId: 'Tax ID / EIN',
+                ein: 'Tax ID / EIN',
+                address: 'Business Address',
+                city: 'City',
+                state: 'State',
+                zip: 'ZIP Code',
+                website: 'Website',
+                volume: 'Est. Annual Volume',
+                annualVolume: 'Est. Annual Volume',
+                projectTypes: 'Project Types',
+                referral: 'Referral Source',
+                notes: 'Applicant Notes',
+                message: 'Message / Notes',
+                clientMargin: 'Default Client Markup (%)'
+            };
+
+            const skipKeys = new Set([
+                'id', 'type', 'replies', 'lastRepliedAt', 'lastRepliedBy',
+                'accountManager', 'applicationId', 'timestamp', 'createdAt', 'status'
+            ]);
+            const ccbKeys = new Set(['ccb', 'ccbNumber', 'ccb_number', 'license', 'licenseNumber', 'license_number', 'contractorLicense']);
+
+            const rows = [];
+            const seenLabels = new Set();
+
+            if (ccbVal) {
+                rows.push({ label: 'CCB / License #', value: ccbVal, highlight: true });
+                seenLabels.add('CCB / License #');
+            }
+
+            const orderedKeys = [
+                'business', 'company', 'name', 'trade', 'businessType', 'email', 'phone',
+                'address', 'city', 'state', 'zip', 'website', 'volume', 'annualVolume',
+                'taxId', 'ein', 'projectTypes', 'referral', 'notes', 'message', 'clientMargin'
+            ];
+
+            const allKeys = [...new Set([...orderedKeys, ...Object.keys(merged)])];
+            allKeys.forEach(k => {
+                if (skipKeys.has(k) || ccbKeys.has(k)) return;
+                const rawVal = merged[k];
+                if (rawVal === undefined || rawVal === null || String(rawVal).trim() === '') return;
+                if (typeof rawVal === 'object' && !Array.isArray(rawVal)) return;
+
+                const friendly = labelMap[k] || k.replace(/([A-Z])/g, ' $1').replace(/[_-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+                if (seenLabels.has(friendly)) return;
+                seenLabels.add(friendly);
+
+                const valStr = Array.isArray(rawVal) ? rawVal.join(', ') : String(rawVal);
+                rows.push({ label: friendly, value: valStr, highlight: false });
+            });
+
+            if (merged.accountManager?.name) {
+                rows.push({
+                    label: 'Account Manager',
+                    value: `${merged.accountManager.name}${merged.accountManager.phone ? ' (' + merged.accountManager.phone + ')' : ''}`,
+                    highlight: false
+                });
+            }
+
+            const rawTs = merged.timestamp || linkedReq?.timestamp || merged.createdAt;
+            if (rawTs) {
+                const dt = rawTs?.toDate ? rawTs.toDate() : new Date(rawTs);
+                if (!isNaN(dt.getTime())) {
+                    rows.push({ label: 'Submitted', value: dt.toLocaleString(), highlight: false });
+                }
+            }
+
+            const bodyEl = document.getElementById('partner-details-body');
+            if (rows.length === 0) {
+                bodyEl.innerHTML = '<div class="text-gray-400 italic py-4 text-center">No additional application fields found on this record.</div>';
+            } else {
+                bodyEl.innerHTML = rows.map(r => `
+                    <div class="flex justify-between items-start gap-4 p-2.5 rounded-lg border ${r.highlight ? 'bg-amber-50/70 border-gold/40' : 'bg-gray-50 border-gray-100'}">
+                        <span class="text-[10px] font-black uppercase tracking-wider ${r.highlight ? 'text-amber-900' : 'text-gray-400'} shrink-0">${escapeCardHtml(r.label)}</span>
+                        <span class="font-bold ${r.highlight ? 'text-gray-950 font-mono text-sm' : 'text-gray-800'} text-right break-words">${escapeCardHtml(r.value)}</span>
+                    </div>
+                `).join('');
+            }
+
+            document.getElementById('partner-details-modal').classList.remove('hidden');
+        };
+
         function renderPartnersHTML(listToRender) {
             const tbody = document.getElementById('partners-body'); 
             if(!tbody) return;
@@ -2478,36 +2636,33 @@
                 
                 if (item.type === 'applicant') {
                     // Render Applicant Row
+                    const ccbVal = resolveCcbValue(item);
+                    const ccbBadge = ccbVal ? `<span class="inline-block bg-amber-50 text-amber-900 border border-amber-200 text-[9px] font-mono font-bold px-1.5 py-0.5 rounded mt-1">CCB #${escapeCardHtml(ccbVal)}</span>` : '';
                     const statusBadge = `<span class="bg-amber-100 text-amber-800 text-[9px] font-black px-2 py-0.5 rounded uppercase tracking-wider">Pending Review</span>`;
+                    const detailsBtn = `<button onclick="window.viewPartnerDetails('applicant', '${item.id}')" class="text-indigo-600 font-bold uppercase text-[9px] tracking-wider hover:text-black mr-3 outline-none">📋 Details</button>`;
                     const emailBtn = (item.email && item.email !== 'undefined') ? `<button onclick="window.openReplyModal('applicant', '${item.id}')" class="text-gray-700 font-bold uppercase text-[9px] tracking-wider hover:text-gold mr-3">✉ Email</button>` : '';
-                    const actionBtns = `${emailBtn}<button onclick="window.approveReq('${item.id}', '${item.email}')" class="text-gold font-bold uppercase text-[9px] tracking-wider hover:text-black mr-3">Approve & Issue Login</button><button onclick="window.deleteReq('${item.id}')" class="text-gray-400 font-bold uppercase text-[9px] tracking-wider hover:text-red-500">Reject</button>`;
+                    const actionBtns = `${detailsBtn}${emailBtn}<button onclick="window.approveReq('${item.id}', '${item.email}')" class="text-gold font-bold uppercase text-[9px] tracking-wider hover:text-black mr-3">Approve & Issue Login</button><button onclick="window.deleteReq('${item.id}')" class="text-gray-400 font-bold uppercase text-[9px] tracking-wider hover:text-red-500">Reject</button>`;
                     
                     tr.innerHTML = `
-                        <td class="px-6 py-2.5"><b>${item.business || 'N/A'}</b><br><span class="text-[10px] text-gray-500">${item.name}</span></td>
-                        <td class="px-6 py-2.5 text-gray-500 font-mono">${(item.email && item.email !== 'undefined') ? item.email : `<button onclick="window.setMissingProEmail('${item.id}')" class="text-gold underline font-sans font-bold cursor-pointer">+ Set Email</button>`}<br>${item.phone || '--'}</td>
-                        <td class="px-6 py-2.5">${statusBadge}<br><span class="text-[9px] text-gray-400">Trade: ${item.trade || 'N/A'}</span></td>
+                        <td class="px-6 py-2.5"><b>${escapeCardHtml(item.business || 'N/A')}</b><br><span class="text-[10px] text-gray-500">${escapeCardHtml(item.name || '')}</span>${ccbBadge ? '<br>' + ccbBadge : ''}</td>
+                        <td class="px-6 py-2.5 text-gray-500 font-mono">${(item.email && item.email !== 'undefined') ? escapeCardHtml(item.email) : `<button onclick="window.setMissingProEmail('${item.id}')" class="text-gold underline font-sans font-bold cursor-pointer">+ Set Email</button>`}<br>${escapeCardHtml(item.phone || '--')}</td>
+                        <td class="px-6 py-2.5">${statusBadge}<br><span class="text-[9px] text-gray-500 font-semibold">Trade: ${escapeCardHtml(item.trade || 'N/A')}</span></td>
                         <td class="px-6 py-2.5 text-right">${actionBtns}</td>
                     `;
                 } else {
                     // Render Pro Row
                     const statusBadge = `<span class="bg-emerald-100 text-emerald-800 text-[9px] font-black px-2 py-0.5 rounded uppercase tracking-wider">Active Pro</span>`;
-                    
+                    const matchedReq = findMatchingApplication(item);
+                    const ccbVal = resolveCcbValue(item, matchedReq);
+                    const tradeVal = item.trade || matchedReq?.trade || '';
+                    const ccbBadge = ccbVal ? `<span class="inline-block bg-gray-100 text-gray-700 border border-gray-200 text-[9px] font-mono font-bold px-1.5 py-0.5 rounded mt-1 mr-1">CCB #${escapeCardHtml(ccbVal)}</span>` : '';
+                    const tradeBadge = tradeVal ? `<span class="inline-block text-[9px] text-gray-400 font-semibold mt-1">${escapeCardHtml(tradeVal)}</span>` : '';
+
                     // Auto-recover missing email from wholesale_requests if available
                     let resolvedEmail = item.email || '';
-                    if (!resolvedEmail && requestsMaster.length > 0) {
-                        const cleanPhone = (item.phone || '').replace(/\D/g, '');
-                        const matchedReq = requestsMaster.find(r => {
-                            const reqPhone = (r.phone || '').replace(/\D/g, '');
-                            const samePhone = cleanPhone.length >= 7 && reqPhone === cleanPhone;
-                            const sameBiz = item.business && r.business && item.business.toLowerCase().trim() === r.business.toLowerCase().trim();
-                            const sameName = item.name && r.name && item.name.toLowerCase().trim() === r.name.toLowerCase().trim();
-                            return (samePhone || sameBiz || sameName) && r.email;
-                        });
-                        if (matchedReq && matchedReq.email) {
-                            resolvedEmail = matchedReq.email;
-                            // Permanently heal the Firestore user record in the background
-                            updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', item.id), { email: resolvedEmail }).catch(() => {});
-                        }
+                    if (!resolvedEmail && matchedReq && matchedReq.email) {
+                        resolvedEmail = matchedReq.email;
+                        updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', item.id), { email: resolvedEmail }).catch(() => {});
                     }
 
                     let amOptions = '<option value="none">Pending Assignment</option>';
@@ -2517,20 +2672,22 @@
                     });
 
                     const emailDisplay = resolvedEmail
-                        ? `<span>${resolvedEmail}</span>`
+                        ? `<span>${escapeCardHtml(resolvedEmail)}</span>`
                         : `<button onclick="window.setMissingProEmail('${item.id}', '${(item.business || item.name || 'Pro').replace(/'/g, "\\'")}')" class="text-amber-600 hover:text-black underline text-[10px] font-sans font-bold cursor-pointer outline-none">+ Set Missing Email</button>`;
 
+                    const detailsBtn = `<button onclick="window.viewPartnerDetails('pro', '${item.id}')" class="text-indigo-600 font-bold uppercase text-[9px] tracking-wider hover:text-black mr-3 outline-none">📋 Details</button>`;
                     const proEmailBtn = resolvedEmail ? `<button onclick="window.openReplyModal('pro', '${item.id}')" class="text-gray-700 font-bold uppercase text-[9px] tracking-wider hover:text-gold mr-3 outline-none">✉ Email</button>` : '';
                     const actionBtns = `
+                        ${detailsBtn}
                         ${proEmailBtn}
                         <button onclick="window.triggerResendEmail('${resolvedEmail}')" class="text-gold font-bold uppercase text-[9px] tracking-wider hover:text-black mr-3 outline-none">Resend Invite</button>
-                        <a href="https://floors55pro.com/category?pro=${item.id}" target="_blank" class="text-blue-500 font-bold uppercase text-[9px] tracking-wider hover:text-blue-700 mr-3 outline-none" style="text-decoration:none;">View Portal ↗</a>
+                        <a href="https://www.floors55pro.com/category?pro=${item.id}" target="_blank" class="text-blue-500 font-bold uppercase text-[9px] tracking-wider hover:text-blue-700 mr-3 outline-none" style="text-decoration:none;">View Portal ↗</a>
                         <button onclick="window.deletePro('${item.id}')" class="text-gray-400 font-bold uppercase text-[9px] tracking-wider hover:text-red-500 outline-none">Revoke Access</button>
                     `;
 
                     tr.innerHTML = `
-                        <td class="px-6 py-2.5"><b>${item.business || 'Unnamed Business'}</b><br><span class="text-[10px] text-gray-500">${item.name || '--'}</span></td>
-                        <td class="px-6 py-2.5 text-gray-500 font-mono">${emailDisplay}<br>${item.phone || '--'}</td>
+                        <td class="px-6 py-2.5"><b>${escapeCardHtml(item.business || 'Unnamed Business')}</b><br><span class="text-[10px] text-gray-500">${escapeCardHtml(item.name || '--')}</span>${(ccbBadge || tradeBadge) ? '<br>' + ccbBadge + tradeBadge : ''}</td>
+                        <td class="px-6 py-2.5 text-gray-500 font-mono">${emailDisplay}<br>${escapeCardHtml(item.phone || '--')}</td>
                         <td class="px-6 py-2.5">
                             ${statusBadge}
                             <div class="mt-1">
@@ -2631,7 +2788,17 @@
                 if(currentReqId) {
                     const requestData = requestsMaster.find(r => r.id === currentReqId);
                     if (requestData) {
-                        profileData = { ...profileData, name: requestData.name, business: requestData.business, phone: requestData.phone, address: requestData.address };
+                        const { id: _reqDocId, status: _reqStatus, replies: _reqReplies, ...extraAppFields } = requestData;
+                        profileData = {
+                            ...extraAppFields,
+                            ...profileData,
+                            applicationId: currentReqId,
+                            name: requestData.name || '',
+                            business: requestData.business || '',
+                            phone: requestData.phone || '',
+                            address: requestData.address || '',
+                            email: email
+                        };
                     }
                     await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'wholesale_requests', currentReqId), { status: 'approved' });
                 }
@@ -3294,12 +3461,14 @@
                 contextPreview = `Original Message from ${record.name}:\n${record.message || ''}`;
                 defaultBody = `Hi ${firstName(record.name)},\n\nThank you for contacting Floors 55.\n\n\n\nBest regards,\n${signOffTeam}\n${contactPhone}`;
             } else if (type === 'applicant') {
+                const appCcb = resolveCcbValue(record);
                 defaultSubject = `Your Floors 55 Pro Trade Application — ${record.business || record.name || ''}`.replace(/\s+—\s*$/, '');
-                contextPreview = `Trade Applicant: ${record.business || 'N/A'} (${record.name || 'N/A'}) | Trade: ${record.trade || 'N/A'} | Phone: ${record.phone || 'N/A'}`;
+                contextPreview = `Trade Applicant: ${record.business || 'N/A'} (${record.name || 'N/A'}) | Trade: ${record.trade || 'N/A'}${appCcb ? ` | CCB #${appCcb}` : ''} | Phone: ${record.phone || 'N/A'}`;
                 defaultBody = `Hi ${firstName(record.name)},\n\nThank you for applying for a Floors 55 Pro trade account${record.business ? ` for ${record.business}` : ''}.\n\n\n\nBest regards,\n${signOffTeam}\n${contactPhone}`;
             } else if (type === 'pro') {
+                const proCcb = resolveCcbValue(record, findMatchingApplication(record));
                 defaultSubject = `Floors 55 Pro Portal — ${record.business || record.name || 'Account Follow-Up'}`;
-                contextPreview = `Active Pro Partner: ${record.business || 'N/A'} (${record.name || 'N/A'}) | Phone: ${record.phone || 'N/A'}`;
+                contextPreview = `Active Pro Partner: ${record.business || 'N/A'} (${record.name || 'N/A'})${proCcb ? ` | CCB #${proCcb}` : ''} | Phone: ${record.phone || 'N/A'}`;
                 defaultBody = `Hi ${firstName(record.name || record.business)},\n\nChecking in from Floors 55 Pro regarding your trade account.\n\n\n\nBest regards,\n${signOffTeam}\n${contactPhone}`;
             }
 
