@@ -1,7 +1,8 @@
 // src/app/my-account/page.js
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { doc, getDoc, updateDoc, setDoc } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
@@ -10,7 +11,11 @@ import Link from "next/link";
 import ClientBoardsManager from "../../components/ClientBoardsManager";
 import ProposalsManager from "../../components/ProposalsManager";
 
-export default function MyAccountPage() {
+const VALID_TABS = ['overview', 'proposals', 'boards', 'branding'];
+
+function MyAccountContent() {
+    const router = useRouter();
+    const searchParams = useSearchParams();
     const [user, setUser] = useState(null);
     const [isStaff, setIsStaff] = useState(false);
     const [profile, setProfile] = useState({
@@ -31,20 +36,43 @@ export default function MyAccountPage() {
     // TAB STATE
     const [activeTab, setActiveTab] = useState('overview'); // 'overview', 'proposals', 'boards', 'branding'
     
-    // Listen for tab hashes in the URL so Header workspace links & "Finish & Return" switch tabs immediately
+    // Sync activeTab with ?tab= query param (and keep legacy #hash fallback without stripping URL)
+    useEffect(() => {
+        const paramTab = searchParams.get('tab');
+        if (paramTab && VALID_TABS.includes(paramTab)) {
+            setActiveTab(paramTab);
+            return;
+        }
+        if (typeof window !== 'undefined' && window.location.hash) {
+            const hash = window.location.hash.replace('#', '');
+            if (VALID_TABS.includes(hash)) {
+                setActiveTab(hash);
+                return;
+            }
+        }
+        if (!paramTab) {
+            setActiveTab('overview');
+        }
+    }, [searchParams]);
+
+    // Backwards-compatible listener for any legacy #hash navigation
     useEffect(() => {
         const applyHashTab = () => {
             if (typeof window === 'undefined' || !window.location.hash) return;
             const hash = window.location.hash.replace('#', '');
-            if (['overview', 'proposals', 'boards', 'branding'].includes(hash)) {
+            if (VALID_TABS.includes(hash)) {
                 setActiveTab(hash);
-                window.history.replaceState(null, '', window.location.pathname);
             }
         };
-        applyHashTab();
         window.addEventListener('hashchange', applyHashTab);
         return () => window.removeEventListener('hashchange', applyHashTab);
     }, []);
+
+    const switchTab = (tab) => {
+        if (!VALID_TABS.includes(tab)) return;
+        setActiveTab(tab);
+        router.replace(`/my-account?tab=${tab}`, { scroll: false });
+    };
     
     const [showToast, setShowToast] = useState(false);
     const [toastMessage, setToastMessage] = useState('');
@@ -67,6 +95,7 @@ export default function MyAccountPage() {
                 if (staffSnap.exists()) {
                     setIsStaff(true);
                     setLinkBranding('f55'); // Default staff to f55 branding instead of custom
+                    setActiveTab(prev => (prev === 'branding' ? 'overview' : prev));
                 }
 
                 const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', currentUser.uid);
@@ -265,21 +294,21 @@ export default function MyAccountPage() {
                 {/* THE APP NAVIGATION TABS */}
                 <div className="flex overflow-x-auto border-b border-gray-200 mb-8 hide-scrollbar gap-2 md:gap-8">
                     <button 
-                        onClick={() => setActiveTab('overview')} 
+                        onClick={() => switchTab('overview')} 
                         className={`py-3 px-2 md:px-4 font-black text-[10px] md:text-xs uppercase tracking-widest whitespace-nowrap border-b-2 transition-all outline-none cursor-pointer ${activeTab === 'overview' ? 'border-gold text-black' : 'border-transparent text-gray-400 hover:text-gray-800'}`}
                     >
                         Overview & Pricing
                     </button>
                     
                     <button 
-                        onClick={() => setActiveTab('boards')} 
+                        onClick={() => switchTab('boards')} 
                         className={`py-3 px-2 md:px-4 font-black text-[10px] md:text-xs uppercase tracking-widest whitespace-nowrap border-b-2 transition-all outline-none cursor-pointer ${activeTab === 'boards' ? 'border-gold text-black' : 'border-transparent text-gray-400 hover:text-gray-800'}`}
                     >
                         Client Boards
                     </button>
                     
                     <button 
-                        onClick={() => setActiveTab('proposals')} 
+                        onClick={() => switchTab('proposals')} 
                         className={`py-3 px-2 md:px-4 font-black text-[10px] md:text-xs uppercase tracking-widest whitespace-nowrap border-b-2 transition-all outline-none cursor-pointer flex items-center gap-2 ${activeTab === 'proposals' ? 'border-gold text-black' : 'border-transparent text-gray-400 hover:text-gray-800'}`}
                     >
                         Build a Quote &amp; Proposals
@@ -288,7 +317,7 @@ export default function MyAccountPage() {
                     {/* Hide Branding Tab if User is Staff */}
                     {!isStaff && (
                         <button 
-                            onClick={() => setActiveTab('branding')} 
+                            onClick={() => switchTab('branding')} 
                             className={`py-3 px-2 md:px-4 font-black text-[10px] md:text-xs uppercase tracking-widest whitespace-nowrap border-b-2 transition-all outline-none cursor-pointer ${activeTab === 'branding' ? 'border-gold text-black' : 'border-transparent text-gray-400 hover:text-gray-800'}`}
                         >
                             White-Label Setup
@@ -696,5 +725,13 @@ export default function MyAccountPage() {
                 <p className="font-bold text-xs uppercase tracking-widest m-0">{toastMessage || "Link Copied"}</p>
             </div>
         </main>
+    );
+}
+
+export default function MyAccountPage() {
+    return (
+        <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gold border-t-transparent"></div></div>}>
+            <MyAccountContent />
+        </Suspense>
     );
 }

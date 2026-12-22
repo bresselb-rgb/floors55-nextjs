@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, signInAnonymously, sendPasswordResetEmail } from "firebase/auth";
 import { collection, onSnapshot, doc, getDoc } from "firebase/firestore";
 
 let Link;
 let usePathname = () => '';
 let useRouter = () => ({ push: () => {} });
+let useSearchParams = () => ({ get: () => null });
 let auth, db, appId;
 
 try {
@@ -16,10 +17,12 @@ try {
     const nav = require(nextNav);
     usePathname = nav.usePathname;
     useRouter = nav.useRouter;
+    useSearchParams = nav.useSearchParams;
 } catch (e) {
     Link = ({ href, children, className, style, onClick }) => <a href={href} className={className} style={style} onClick={onClick}>{children}</a>;
     usePathname = () => typeof window !== 'undefined' ? window.location.pathname : '';
     useRouter = () => ({ push: (url) => { if (typeof window !== 'undefined') window.location.href = url; } });
+    useSearchParams = () => ({ get: () => null });
 }
 
 try {
@@ -67,6 +70,15 @@ const HighlightMatch = ({ text, query }) => {
   );
 };
 
+function AccountTabReader({ onTabChange }) {
+  const searchParams = useSearchParams();
+  const tab = searchParams ? searchParams.get('tab') : null;
+  useEffect(() => {
+    onTabChange(tab || '');
+  }, [tab, onTabChange]);
+  return null;
+}
+
 export default function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
@@ -94,8 +106,10 @@ export default function Header() {
   
   const [isProcessingMagicLink, setIsProcessingMagicLink] = useState(true);
 
+  const [activeAccountTab, setActiveAccountTab] = useState('');
   const pathname = usePathname();
   const router = useRouter();
+  const isOnAccountPage = pathname === '/my-account';
 
   // Auto-Kill Curation Session Watcher
   useEffect(() => {
@@ -326,6 +340,9 @@ export default function Header() {
 
   return (
     <>
+      <Suspense fallback={null}>
+        <AccountTabReader onTabChange={setActiveAccountTab} />
+      </Suspense>
       {/* UTILITY TOP BAR - Hidden in Client Presentation Mode */}
       {!clientBrand && (
         <div className="bg-gray-900 text-white py-1.5 px-4 sm:px-6 lg:px-8 text-[10px] sm:text-xs font-bold uppercase tracking-widest flex justify-between items-center z-[60] relative">
@@ -392,14 +409,26 @@ export default function Header() {
                 {/* Pro Workspace Shortcuts (Logged-In Pro/Staff) OR Programs Dropdown (Public) */}
                 {isLoggedInPro && (
                   <>
-                    <Link href="/my-account#proposals" className="text-gray-900 hover:text-gold transition py-2 whitespace-nowrap flex items-center gap-1" style={{ textDecoration: 'none' }}>
+                    <Link
+                      href="/my-account?tab=proposals"
+                      className={`${isOnAccountPage && activeAccountTab === 'proposals' ? 'text-gold border-b-2 border-gold' : 'text-gray-900 hover:text-gold'} transition py-2 whitespace-nowrap flex items-center gap-1`}
+                      style={{ textDecoration: 'none' }}
+                    >
                       Build a Quote
                     </Link>
-                    <Link href="/my-account#boards" className="text-gray-900 hover:text-gold transition py-2 whitespace-nowrap flex items-center gap-1" style={{ textDecoration: 'none' }}>
+                    <Link
+                      href="/my-account?tab=boards"
+                      className={`${isOnAccountPage && activeAccountTab === 'boards' ? 'text-gold border-b-2 border-gold' : 'text-gray-900 hover:text-gold'} transition py-2 whitespace-nowrap flex items-center gap-1`}
+                      style={{ textDecoration: 'none' }}
+                    >
                       Style Boards
                     </Link>
                     {!isStaffUser && (
-                      <Link href="/my-account#branding" className="text-gray-900 hover:text-gold transition py-2 whitespace-nowrap flex items-center gap-1" style={{ textDecoration: 'none' }}>
+                      <Link
+                        href="/my-account?tab=branding"
+                        className={`${isOnAccountPage && activeAccountTab === 'branding' ? 'text-gold border-b-2 border-gold' : 'text-gray-900 hover:text-gold'} transition py-2 whitespace-nowrap flex items-center gap-1`}
+                        style={{ textDecoration: 'none' }}
+                      >
                         White-Label
                       </Link>
                     )}
@@ -579,10 +608,10 @@ export default function Header() {
               {isLoggedInPro && (
                 <div className="pt-4 mt-2">
                   <p className="px-0 py-2 text-[10px] font-black uppercase tracking-widest text-gold">Pro Workspace</p>
-                  <Link href="/my-account#proposals" onClick={() => setIsMobileMenuOpen(false)} className="block py-4 text-sm font-bold uppercase tracking-widest text-gray-900 border-b border-gray-50" style={{ textDecoration: 'none' }}>Build a Quote</Link>
-                  <Link href="/my-account#boards" onClick={() => setIsMobileMenuOpen(false)} className="block py-4 text-sm font-bold uppercase tracking-widest text-gray-900 border-b border-gray-50" style={{ textDecoration: 'none' }}>Style Boards</Link>
+                  <Link href="/my-account?tab=proposals" onClick={() => setIsMobileMenuOpen(false)} className={`block py-4 text-sm font-bold uppercase tracking-widest border-b border-gray-50 ${isOnAccountPage && activeAccountTab === 'proposals' ? 'text-gold' : 'text-gray-900'}`} style={{ textDecoration: 'none' }}>Build a Quote</Link>
+                  <Link href="/my-account?tab=boards" onClick={() => setIsMobileMenuOpen(false)} className={`block py-4 text-sm font-bold uppercase tracking-widest border-b border-gray-50 ${isOnAccountPage && activeAccountTab === 'boards' ? 'text-gold' : 'text-gray-900'}`} style={{ textDecoration: 'none' }}>Style Boards</Link>
                   {!isStaffUser && (
-                    <Link href="/my-account#branding" onClick={() => setIsMobileMenuOpen(false)} className="block py-4 text-sm font-bold uppercase tracking-widest text-gray-900 border-b border-gray-50" style={{ textDecoration: 'none' }}>White-Label Setup</Link>
+                    <Link href="/my-account?tab=branding" onClick={() => setIsMobileMenuOpen(false)} className={`block py-4 text-sm font-bold uppercase tracking-widest border-b border-gray-50 ${isOnAccountPage && activeAccountTab === 'branding' ? 'text-gold' : 'text-gray-900'}`} style={{ textDecoration: 'none' }}>White-Label Setup</Link>
                   )}
                 </div>
               )}
