@@ -171,13 +171,27 @@
                     </div>
                     
                     <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-                        <div class="p-6 border-b border-gray-100 bg-gray-50 flex items-center gap-3">
-                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                            <h3 class="text-sm font-black uppercase tracking-widest text-gray-800">Live Pro Activity Feed</h3>
+                        <div class="p-6 border-b border-gray-100 bg-gray-50 flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <h3 class="text-sm font-black uppercase tracking-widest text-gray-800">Live Pro Activity Feed</h3>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 text-[10px] font-black uppercase tracking-widest">
+                                <span id="dash-approved-count" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Approved: 0</span>
+                                <span id="dash-changes-count" class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">Changes Requested: 0</span>
+                            </div>
                         </div>
                         <div id="dash-activity-feed" class="divide-y divide-gray-100 max-h-[500px] overflow-y-auto">
                             <div class="p-8 text-center text-xs text-gray-500 italic">Loading activity...</div>
                         </div>
+                    </div>
+
+                    <div id="dash-responded-section" class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden mt-6 hidden">
+                        <div class="p-5 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
+                            <h3 class="text-xs font-black uppercase tracking-widest text-gray-800">Turnkey Proposal Responses</h3>
+                            <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Client Approved &amp; Changes Requested</span>
+                        </div>
+                        <div id="dash-responded-list" class="divide-y divide-gray-100 max-h-[360px] overflow-y-auto"></div>
                     </div>
 
                 </div>
@@ -990,12 +1004,114 @@
             });
         }
 
+        function escapeAdminHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function renderQuoteActivityRow(q, timeOpts) {
+            const val = q.totals?.turnkeyRetail?.toLocaleString('en-US', {style: 'currency', currency: 'USD'}) || '$0.00';
+            const qStatus = String(q.status || '').toLowerCase();
+            const matchingPro = prosMaster.find(p => p.id === q.proId);
+            const proName = escapeAdminHtml(matchingPro ? (matchingPro.business || matchingPro.name || "Pro Partner") : "Loading...");
+            const clientName = escapeAdminHtml(q.clientName || 'Client');
+            const projectName = escapeAdminHtml(q.projectName || '');
+            const sigName = escapeAdminHtml(q.clientSignatureName || '');
+            const clientNote = escapeAdminHtml(q.clientNote || '');
+            const safeId = encodeURIComponent(String(q.id || ''));
+
+            const eventDate = q.respondedAt ? new Date(q.respondedAt) : new Date(q.createdAt);
+            const dateStr = !Number.isNaN(eventDate.getTime()) ? eventDate.toLocaleDateString('en-US', timeOpts) : '';
+            const respDate = q.respondedAt ? new Date(q.respondedAt) : null;
+            const respDateStr = respDate && !Number.isNaN(respDate.getTime()) ? respDate.toLocaleDateString('en-US', timeOpts) : '';
+
+            let iconClass = 'bg-blue-50 text-blue-600';
+            let iconChar = '📋';
+            let titleHtml = `Proposal Generated: <span class="text-gold">${val}</span>`;
+            let responseHtml = '';
+
+            if (qStatus === 'approved') {
+                iconClass = 'bg-emerald-50 text-emerald-700';
+                iconChar = '✓';
+                titleHtml = `Proposal Approved: <span class="text-gold">${val}</span> <span class="ml-1.5 inline-block px-2 py-0.5 text-[9px] font-black uppercase tracking-widest rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 align-middle">Approved</span>`;
+                responseHtml = `<div class="mt-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900">` +
+                    `<span class="font-bold">${sigName ? 'Signed by ' + sigName : 'Approved by client'}</span>` +
+                    `${respDateStr ? ' &bull; ' + escapeAdminHtml(respDateStr) : ''}` +
+                    `${clientNote ? `<div class="mt-0.5 opacity-90">&ldquo;${clientNote}&rdquo;</div>` : ''}` +
+                    `</div>`;
+            } else if (qStatus === 'changes_requested') {
+                iconClass = 'bg-amber-50 text-amber-700';
+                iconChar = '✎';
+                titleHtml = `Changes Requested: <span class="text-gold">${val}</span> <span class="ml-1.5 inline-block px-2 py-0.5 text-[9px] font-black uppercase tracking-widest rounded-full bg-amber-100 text-amber-800 border border-amber-200 align-middle">Changes Requested</span>`;
+                responseHtml = `<div class="mt-1.5 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900">` +
+                    `<span class="font-bold">Client requested changes</span>` +
+                    `${respDateStr ? ' &bull; ' + escapeAdminHtml(respDateStr) : ''}` +
+                    `${clientNote ? `<div class="mt-0.5 opacity-90">&ldquo;${clientNote}&rdquo;</div>` : ''}` +
+                    `</div>`;
+            }
+
+            return `
+                <div class="flex items-start gap-4 min-w-0">
+                    <span class="w-10 h-10 rounded-full ${iconClass} flex items-center justify-center text-sm font-black shrink-0">${iconChar}</span>
+                    <div class="min-w-0">
+                        <div class="text-sm font-bold text-gray-900">${titleHtml}</div>
+                        <div class="text-[11px] text-gray-500 mt-0.5">Built by <span class="font-bold text-gray-700">${proName}</span> for ${clientName}${projectName ? ' &bull; ' + projectName : ''}</div>
+                        ${responseHtml}
+                    </div>
+                </div>
+                <div class="text-right shrink-0 ml-4">
+                    <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">${escapeAdminHtml(dateStr)}</div>
+                    <a href="proposal/${safeId}" target="_blank" class="inline-block px-3 py-1 bg-gray-100 hover:bg-gray-200 text-gray-600 text-[10px] font-black uppercase tracking-wider rounded-full transition-colors border border-gray-200" style="text-decoration:none;">View ↗</a>
+                </div>
+            `;
+        }
+
         function updateActivityFeed() {
             const feed = document.getElementById('dash-activity-feed');
             if(!feed) return;
+
+            const timeOpts = { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' };
+
+            // Update proposal status counts and dedicated Responded Proposals list
+            const respondedQuotes = proQuotesMaster
+                .filter(q => {
+                    const st = String(q.status || '').toLowerCase();
+                    return st === 'approved' || st === 'changes_requested';
+                })
+                .sort((a, b) => new Date(b.respondedAt || b.createdAt) - new Date(a.respondedAt || a.createdAt));
+
+            const approvedCount = respondedQuotes.filter(q => String(q.status || '').toLowerCase() === 'approved').length;
+            const changesCount = respondedQuotes.filter(q => String(q.status || '').toLowerCase() === 'changes_requested').length;
+
+            const approvedEl = document.getElementById('dash-approved-count');
+            const changesEl = document.getElementById('dash-changes-count');
+            if (approvedEl) approvedEl.innerText = `Approved: ${approvedCount}`;
+            if (changesEl) changesEl.innerText = `Changes Requested: ${changesCount}`;
+
+            const respondedSection = document.getElementById('dash-responded-section');
+            const respondedList = document.getElementById('dash-responded-list');
+            if (respondedSection && respondedList) {
+                if (respondedQuotes.length > 0) {
+                    respondedSection.classList.remove('hidden');
+                    respondedList.innerHTML = '';
+                    respondedQuotes.forEach(q => {
+                        const row = document.createElement('div');
+                        row.className = "flex items-start justify-between p-4 hover:bg-gray-50 transition-colors";
+                        row.innerHTML = renderQuoteActivityRow(q, timeOpts);
+                        respondedList.appendChild(row);
+                    });
+                } else {
+                    respondedSection.classList.add('hidden');
+                    respondedList.innerHTML = '';
+                }
+            }
             
             let activities = [];
-            proQuotesMaster.forEach(q => activities.push({ type: 'quote', date: new Date(q.createdAt), data: q }));
+            proQuotesMaster.forEach(q => activities.push({ type: 'quote', date: new Date(q.respondedAt || q.createdAt), data: q }));
             boardsMaster.forEach(b => activities.push({ type: 'board', date: b.createdAt?.toDate() || new Date(), data: b }));
             
             activities.sort((a,b) => b.date - a.date);
@@ -1009,42 +1125,30 @@
             
             recent.forEach(act => {
                 const div = document.createElement('div');
-                div.className = "flex items-center justify-between p-4 hover:bg-gray-50 transition-colors";
+                div.className = "flex items-start justify-between p-4 hover:bg-gray-50 transition-colors";
                 
-                const timeOpts = { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' };
                 const dateStr = act.date.toLocaleDateString('en-US', timeOpts);
                 
                 // FIND THE PRO'S BUSINESS NAME WITH FALLBACK
                 const matchingPro = prosMaster.find(p => p.id === act.data.proId);
-                const proName = matchingPro ? (matchingPro.business || matchingPro.name || "Pro Partner") : "Loading...";
+                const proName = escapeAdminHtml(matchingPro ? (matchingPro.business || matchingPro.name || "Pro Partner") : "Loading...");
 
                 if(act.type === 'quote') {
-                    const val = act.data.totals?.turnkeyRetail?.toLocaleString('en-US', {style: 'currency', currency: 'USD'}) || '$0.00';
-                    div.innerHTML = `
-                        <div class="flex items-center gap-4">
-                            <span class="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center text-sm font-black shrink-0">📋</span>
-                            <div>
-                                <div class="text-sm font-bold text-gray-900">Proposal Generated: <span class="text-gold">${val}</span></div>
-                                <div class="text-[11px] text-gray-500 mt-0.5">Built by <span class="font-bold text-gray-700">${proName}</span> for ${act.data.clientName}</div>
-                            </div>
-                        </div>
-                        <div class="text-right shrink-0">
-                            <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">${dateStr}</div>
-                            <a href="proposal/${act.data.id}" target="_blank" class="inline-block px-3 py-1 bg-gray-100 hover:bg-gray-200 text-gray-600 text-[10px] font-black uppercase tracking-wider rounded-full transition-colors border border-gray-200" style="text-decoration:none;">View ↗</a>
-                        </div>
-                    `;
+                    div.innerHTML = renderQuoteActivityRow(act.data, timeOpts);
                 } else {
+                    const boardName = escapeAdminHtml(act.data.name || '');
+                    const safeSlug = encodeURIComponent(String(act.data.slug || ''));
                     div.innerHTML = `
                         <div class="flex items-center gap-4">
                             <span class="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm font-black shrink-0">🎨</span>
                             <div>
                                 <div class="text-sm font-bold text-gray-900">Client Board Created</div>
-                                <div class="text-[11px] text-gray-500 mt-0.5">Built by <span class="font-bold text-gray-700">${proName}</span> for "${act.data.name}"</div>
+                                <div class="text-[11px] text-gray-500 mt-0.5">Built by <span class="font-bold text-gray-700">${proName}</span> for "${boardName}"</div>
                             </div>
                         </div>
                         <div class="text-right shrink-0">
-                            <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">${dateStr}</div>
-                            <a href="client/${act.data.slug}" target="_blank" class="inline-block px-3 py-1 bg-gray-100 hover:bg-gray-200 text-gray-600 text-[10px] font-black uppercase tracking-wider rounded-full transition-colors border border-gray-200" style="text-decoration:none;">View ↗</a>
+                            <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">${escapeAdminHtml(dateStr)}</div>
+                            <a href="client/${safeSlug}" target="_blank" class="inline-block px-3 py-1 bg-gray-100 hover:bg-gray-200 text-gray-600 text-[10px] font-black uppercase tracking-wider rounded-full transition-colors border border-gray-200" style="text-decoration:none;">View ↗</a>
                         </div>
                     `;
                 }
