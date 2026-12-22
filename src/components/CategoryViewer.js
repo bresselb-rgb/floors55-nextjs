@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, Suspense } from 'react';
+import SafeImage from './SafeImage';
 import { onAuthStateChanged, signInAnonymously, signInWithCustomToken } from "firebase/auth";
 import { collection, onSnapshot, doc, getDoc, updateDoc, arrayUnion, arrayRemove } from "firebase/firestore";
 
@@ -1711,23 +1712,18 @@ function CategoryViewerContent({ initialCategory }) {
                                         </button>
                                     )}
 
-                                    <Link href={`/product/${p.id}${isPrivateLabel ? '?pl=1' : ''}`} onClick={saveScrollPosition} className={isListView ? "w-full sm:w-40 h-28 rounded-lg overflow-hidden shrink-0 bg-gray-50 mt-8 sm:mt-0 block" : "block overflow-hidden h-52 bg-gray-50 relative"} style={{ textDecoration: 'none' }}>
-                                        <img 
+                                    <Link href={`/product/${p.id}${isPrivateLabel ? '?pl=1' : ''}`} onClick={saveScrollPosition} className={isListView ? "w-full sm:w-40 h-28 rounded-lg overflow-hidden shrink-0 bg-gray-50 mt-8 sm:mt-0 block relative" : "block overflow-hidden h-52 bg-gray-50 relative"} style={{ textDecoration: 'none' }}>
+                                        <SafeImage 
                                             src={fbPath} 
+                                            fallbacks={[
+                                                ...(rawPath.includes('_swatch.jpg') ? [`https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/${encodeURIComponent(rawPath.replace('_swatch.jpg', '_main.jpg'))}?alt=media`] : []),
+                                                ...(rawPath.includes('_main.jpg') || rawPath.includes('_swatch.jpg') ? [`https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/${encodeURIComponent(rawPath.replace(/_(swatch|main)\.jpg$/, '_room.jpg'))}?alt=media`] : []),
+                                                TBD_IMG,
+                                            ]}
                                             alt={displayTitle}
+                                            sizes={isListView ? "160px" : "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"}
                                             loading="lazy"
-                                            decoding="async"
-                                            className="w-full h-full object-cover transition duration-300 hover:scale-105" 
-                                            onError={e => {
-                                                const cur = e.currentTarget.src;
-                                                if (cur.includes('_swatch.jpg')) {
-                                                    e.currentTarget.src = cur.replace('_swatch.jpg', '_main.jpg');
-                                                } else if (cur.includes('_main.jpg')) {
-                                                    e.currentTarget.src = cur.replace('_main.jpg', '_room.jpg');
-                                                } else if (cur !== TBD_IMG) {
-                                                    e.currentTarget.src = TBD_IMG;
-                                                }
-                                            }} 
+                                            className="object-cover transition duration-300 hover:scale-105" 
                                         />
                                     </Link>
 
@@ -1742,17 +1738,14 @@ function CategoryViewerContent({ initialCategory }) {
                                                 const fallbackMainFbPath = `https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/${encodeURIComponent(fallbackMainPath)}?alt=media`;
 
                                                 return (
-                                                    <button key={c.sku} onMouseEnter={() => setActivePreviews(prev => ({...prev, [p.id]: c.sku}))} onClick={(e) => { e.preventDefault(); setActivePreviews(prev => ({...prev, [p.id]: c.sku})); }} className="w-6 h-6 rounded-full border border-gray-200 overflow-hidden shrink-0 transition-transform hover:scale-125 focus:scale-125 focus:outline-none bg-gray-100 cursor-pointer" title={c.name}>
-                                                        <img 
+                                                    <button key={c.sku} onMouseEnter={() => setActivePreviews(prev => ({...prev, [p.id]: c.sku}))} onClick={(e) => { e.preventDefault(); setActivePreviews(prev => ({...prev, [p.id]: c.sku})); }} className="relative w-6 h-6 rounded-full border border-gray-200 overflow-hidden shrink-0 transition-transform hover:scale-125 focus:scale-125 focus:outline-none bg-gray-100 cursor-pointer" title={c.name}>
+                                                        <SafeImage 
                                                             src={swatchFbPath} 
-                                                            className="w-full h-full object-cover pointer-events-none" 
-                                                            onError={(e) => {
-                                                                if (e.target.src.includes('_swatch.jpg')) {
-                                                                    e.target.src = fallbackMainFbPath;
-                                                                } else if (e.target.src !== TBD_IMG) {
-                                                                    e.target.src = TBD_IMG;
-                                                                }
-                                                            }} 
+                                                            fallbacks={[fallbackMainFbPath, TBD_IMG]}
+                                                            alt={c.name || displayTitle}
+                                                            sizes="24px"
+                                                            loading="lazy"
+                                                            className="object-cover pointer-events-none" 
                                                         />
                                                     </button>
                                                 )

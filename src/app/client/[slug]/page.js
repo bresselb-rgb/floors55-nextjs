@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { collection, query, where, getDocs, doc, getDoc } from 'firebase/firestore';
 import { onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 import { auth, db, appId } from "../../../lib/firebase";
+import SafeImage from "../../../components/SafeImage";
 
 export default function ClientBoardPage({ params }) {
     const unwrappedParams = use(params);
@@ -34,14 +35,13 @@ export default function ClientBoardPage({ params }) {
                 const boardData = boardDoc.data();
                 if (isMounted) setBoard({ ...boardData, _id: boardDoc.id });
 
-                if (boardData.proId) {
-                    const proRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', boardData.proId);
-                    const proSnap = await getDoc(proRef);
-                    if (proSnap.exists() && isMounted) setProProfile(proSnap.data());
-                }
+                // Fetch Pro profile and all product docs in parallel to minimize waterfall
+                const proPromise = boardData.proId
+                    ? getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', boardData.proId))
+                    : Promise.resolve(null);
 
-                if (boardData.products && boardData.products.length > 0) {
-                    const prodPromises = boardData.products.map(async (savedItem) => {
+                const prodPromises = (boardData.products && boardData.products.length > 0)
+                    ? boardData.products.map(async (savedItem) => {
                         const pDoc = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'pricing', savedItem.productId));
                         if (pDoc.exists()) {
                             return {
@@ -53,10 +53,12 @@ export default function ClientBoardPage({ params }) {
                             };
                         }
                         return null;
-                    });
-                    const resolvedProducts = (await Promise.all(prodPromises)).filter(p => p !== null);
-                    if (isMounted) setProducts(resolvedProducts);
-                }
+                    })
+                    : [];
+
+                const [proSnap, ...resolvedRaw] = await Promise.all([proPromise, ...prodPromises]);
+                if (proSnap && proSnap.exists() && isMounted) setProProfile(proSnap.data());
+                if (isMounted) setProducts(resolvedRaw.filter(p => p !== null));
 
             } catch (err) {
                 console.error("Error loading client board:", err);
@@ -165,7 +167,7 @@ export default function ClientBoardPage({ params }) {
         <div className="min-h-screen bg-gray-50 font-sans flex flex-col">
             <header className="border-b border-gray-200 py-6 px-6 text-center shadow-sm" style={{ backgroundColor: brandBgColor, color: brandTextColor }}>
                 {logoUrl ? (
-                    <img src={logoUrl} alt={businessName} className="h-16 md:h-20 w-auto mx-auto object-contain" />
+                    <SafeImage src={logoUrl} alt={businessName} fill={false} width={220} height={80} priority sizes="220px" className="h-16 md:h-20 w-auto mx-auto object-contain" />
                 ) : (
                     <h1 className="text-2xl md:text-3xl font-black uppercase tracking-tighter leading-none">{businessName}</h1>
                 )}
@@ -182,20 +184,21 @@ export default function ClientBoardPage({ params }) {
                     <div className="text-center py-20 text-gray-400 text-sm italic bg-white border border-gray-200 rounded-2xl">No products have been added to this board yet.</div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        {products.map(p => {
+                        {products.map((p, idx) => {
                             const displayTitle = (isPrivateLabel && p.privateName) ? p.privateName : (p.displayTitle || p.name || 'Unnamed Product');
                             const safePrefix = p.imgPrefix || '';
                             const displaySku = p.savedColorSku || (p.colors?.[0]?.sku || '01');
                             
                             const safeName = (p.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
                             const safeSku = (p.sku || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-                            let folderName = 'images'; 
-                            if (safeName && safeSku) folderName = `${safeName}-${safeSku}`;
-                            else if (safeName) folderName = safeName;
-                            folderName = folderName.replace(/-+$/, '');
+                            let folderName = p.imageFolder ? p.imageFolder : 'images'; 
+                            if (!p.imageFolder) {
+                                if (safeName && safeSku) folderName = `${safeName}-${safeSku}`;
+                                else if (safeName) folderName = safeName;
+                                folderName = folderName.replace(/-+$/, '');
+                            }
 
-                            const mainType = p.category === 'Carpet' ? 'main' : 'main';
-                            const rawPath = `images/${folderName}/${safePrefix}${displaySku}_${mainType}.jpg`.toLowerCase();
+                            const rawPath = `images/${folderName}/${safePrefix}${displaySku}_main.jpg`.toLowerCase();
                             const fbPath = `https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/${encodeURIComponent(rawPath)}?alt=media`;
                             const TBD_IMG = `https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/${encodeURIComponent('images/tbd.jpg')}?alt=media`;
 
@@ -215,7 +218,7 @@ export default function ClientBoardPage({ params }) {
                             return (
                                 <div key={p.id + displaySku} className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden flex flex-col hover:shadow-lg transition group">
                                     <Link href={productLink} className="block overflow-hidden h-64 bg-gray-50 relative" style={{ textDecoration: 'none' }}>
-                                        <img src={fbPath} className="w-full h-full object-cover transition duration-500 group-hover:scale-105" onError={e => e.target.src=TBD_IMG} />
+                                        <SafeImage src={fbPath} fallbacks={[TBD_IMG]} alt={displayTitle} sizes="(max-width: 768px) 100vw, 50vw" priority={idx < 2} loading={idx < 2 ? undefined : "lazy"} className="object-cover transition duration-500 group-hover:scale-105" />
                                         <div className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/60 to-transparent p-4">
                                             <span className="text-white font-bold text-sm bg-black/50 backdrop-blur-md px-3 py-1 rounded-full border border-white/20 shadow-sm">Color: {p.savedColorName}</span>
                                         </div>
@@ -279,7 +282,7 @@ export default function ClientBoardPage({ params }) {
 
             <footer className="py-12 text-center mt-auto border-t border-gray-200" style={{ backgroundColor: brandBgColor, color: brandTextColor }}>
                 {logoUrl && (
-                    <img src={logoUrl} alt={businessName} className="h-12 w-auto mx-auto object-contain mb-4 opacity-80" />
+                    <SafeImage src={logoUrl} alt={businessName} fill={false} width={160} height={48} loading="lazy" sizes="160px" className="h-12 w-auto mx-auto object-contain mb-4 opacity-80" />
                 )}
                 <p className="text-xs uppercase tracking-widest font-bold opacity-80 m-0 mt-4">
                     © {new Date().getFullYear()} {businessName}. All Rights Reserved.

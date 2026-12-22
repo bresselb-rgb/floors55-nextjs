@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { doc, getDoc } from 'firebase/firestore';
 import { onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 import { auth, db, appId } from "../../../lib/firebase";
+import SafeImage from "../../../components/SafeImage";
 
 export default function ProposalPage({ params }) {
     const unwrappedParams = use(params);
@@ -33,16 +34,17 @@ export default function ProposalPage({ params }) {
                 const quoteData = quoteSnap.data();
                 if (isMounted) setQuote(quoteData);
 
-                if (quoteData.proId) {
-                    const proRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', quoteData.proId);
-                    const proSnap = await getDoc(proRef);
-                    if (proSnap.exists() && isMounted) setProProfile(proSnap.data());
-                }
-
-                if (quoteData.productId) {
-                    const pDoc = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'pricing', quoteData.productId));
-                    if (pDoc.exists() && isMounted) setProductDetails(pDoc.data());
-                }
+                // Fetch Pro profile and product details in parallel
+                const [proSnap, pDoc] = await Promise.all([
+                    quoteData.proId
+                        ? getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', quoteData.proId))
+                        : Promise.resolve(null),
+                    quoteData.productId
+                        ? getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'pricing', quoteData.productId))
+                        : Promise.resolve(null),
+                ]);
+                if (proSnap && proSnap.exists() && isMounted) setProProfile(proSnap.data());
+                if (pDoc && pDoc.exists() && isMounted) setProductDetails(pDoc.data());
 
             } catch (err) {
                 console.error("Error loading proposal:", err);
@@ -146,13 +148,14 @@ export default function ProposalPage({ params }) {
     const displaySku = quote.colorSku || '01';
     const safeName = (quote.productName || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const safeSku = (productDetails?.sku || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    let folderName = 'images'; 
-    if (safeName && safeSku) folderName = `${safeName}-${safeSku}`;
-    else if (safeName) folderName = safeName;
-    folderName = folderName.replace(/-+$/, '');
+    let folderName = productDetails?.imageFolder ? productDetails.imageFolder : 'images'; 
+    if (!productDetails?.imageFolder) {
+        if (safeName && safeSku) folderName = `${safeName}-${safeSku}`;
+        else if (safeName) folderName = safeName;
+        folderName = folderName.replace(/-+$/, '');
+    }
 
-    const mainType = quote.category === 'Carpet' ? 'main' : 'main';
-    const rawPath = `images/${folderName}/${safePrefix}${displaySku}_${mainType}.jpg`.toLowerCase();
+    const rawPath = `images/${folderName}/${safePrefix}${displaySku}_main.jpg`.toLowerCase();
     const fbPath = `https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/${encodeURIComponent(rawPath)}?alt=media`;
     const TBD_IMG = `https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/${encodeURIComponent('images/tbd.jpg')}?alt=media`;
 
@@ -195,7 +198,7 @@ export default function ProposalPage({ params }) {
             {/* BRANDED HEADER - Squashed for print */}
             <header className="border-b border-gray-200 py-6 px-6 print:py-3 print:px-2 text-center shadow-sm print:shadow-none" style={{ backgroundColor: brandBgColor, color: brandTextColor }}>
                 {logoUrl ? (
-                    <img src={logoUrl} alt={businessName} className="h-16 md:h-20 print:h-10 w-auto mx-auto object-contain" />
+                    <SafeImage src={logoUrl} alt={businessName} fill={false} width={220} height={80} priority sizes="220px" className="h-16 md:h-20 print:h-10 w-auto mx-auto object-contain" />
                 ) : (
                     <h1 className="text-2xl md:text-3xl print:text-xl font-black uppercase tracking-tighter leading-none m-0">{businessName}</h1>
                 )}
@@ -230,7 +233,7 @@ export default function ProposalPage({ params }) {
                 {/* THE SELECTED PRODUCT - Squashed for print */}
                 <div className="bg-white rounded-3xl print:rounded-xl shadow-sm border border-gray-100 overflow-hidden mb-8 print:mb-3 flex flex-col md:flex-row group print:border-gray-300 print:shadow-none print:break-inside-avoid">
                     <Link href={productLink} className="md:w-2/5 print:w-1/4 h-64 md:h-auto print:h-24 relative overflow-hidden bg-gray-100 block print:pointer-events-none" style={{ textDecoration: 'none' }}>
-                        <img src={fbPath} className="w-full h-full object-cover transition duration-500 group-hover:scale-105" onError={e => e.target.src=TBD_IMG} alt={displayProductName} />
+                        <SafeImage src={fbPath} fallbacks={[TBD_IMG]} alt={displayProductName} sizes="(max-width: 768px) 100vw, 40vw" priority className="object-cover transition duration-500 group-hover:scale-105" />
                         <div className="absolute bottom-4 left-4 print:bottom-1 print:left-1 bg-black/50 backdrop-blur-md px-3 py-1 print:px-1.5 print:py-0.5 rounded-full border border-white/20 shadow-sm print:bg-black/70">
                             <span className="text-white font-bold text-xs print:text-[7px]">Color: {quote.colorName}</span>
                         </div>
@@ -386,7 +389,7 @@ export default function ProposalPage({ params }) {
             {/* BRANDED FOOTER */}
             <footer className="py-12 print:py-2 text-center mt-auto border-t border-gray-200 print:hidden" style={{ backgroundColor: brandBgColor, color: brandTextColor }}>
                 {logoUrl && (
-                    <img src={logoUrl} alt={businessName} className="h-12 w-auto mx-auto object-contain mb-4 opacity-80" />
+                    <SafeImage src={logoUrl} alt={businessName} fill={false} width={160} height={48} loading="lazy" sizes="160px" className="h-12 w-auto mx-auto object-contain mb-4 opacity-80" />
                 )}
                 <p className="text-xs uppercase tracking-widest font-bold opacity-80 m-0 mt-4">
                     © {new Date().getFullYear()} {businessName}. All Rights Reserved.

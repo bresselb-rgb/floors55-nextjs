@@ -3,6 +3,7 @@
 
 import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import Link from 'next/link';
+import SafeImage from './SafeImage';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { onAuthStateChanged, signInAnonymously, signInWithCustomToken } from "firebase/auth";
 import { doc, onSnapshot, updateDoc, arrayUnion, collection, query, where, getDocs, getDoc, addDoc, setDoc } from "firebase/firestore";
@@ -1374,6 +1375,9 @@ function ProductViewerContent({ initialProduct, hideBadges }) {
                         const swatchType = productData.category === 'Carpet' ? 'swatch' : 'main';
                         const rawPath = `images/${folderName}/${productData.imgPrefix || ''}${c.sku}_${swatchType}.jpg`.toLowerCase();
                         const fbPath = `https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/${encodeURIComponent(rawPath)}?alt=media`;
+                        const fallbackMainPath = swatchType === 'swatch'
+                            ? `https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/${encodeURIComponent(rawPath.replace('_swatch.jpg', '_main.jpg'))}?alt=media`
+                            : null;
 
                         return (
                             <div key={c.sku} className={`cursor-pointer text-center group ${!isDesktop ? 'snap-start shrink-0 w-[85px]' : ''}`} onClick={() => {
@@ -1381,7 +1385,7 @@ function ProductViewerContent({ initialProduct, hideBadges }) {
                                 setActiveColor(c);
                             }}>
                                 <div className={`relative w-full aspect-square border-2 rounded-md transition duration-200 bg-gray-100 overflow-hidden ${activeColor?.sku === c.sku ? 'border-gold shadow-[0_0_8px_rgba(197,160,89,0.4)]' : 'border-transparent group-hover:border-gray-300'}`}>
-                                    <img src={fbPath} alt={c.name} loading="lazy" decoding="async" className="w-full h-full object-cover" onError={(e) => { if (e.currentTarget.src.includes('_swatch.jpg')) { e.currentTarget.src = e.currentTarget.src.replace('_swatch.jpg', '_main.jpg'); } else if (e.currentTarget.src !== FALLBACK_IMG) { e.currentTarget.src = FALLBACK_IMG; } }} />
+                                    <SafeImage src={fbPath} fallbacks={fallbackMainPath ? [fallbackMainPath, FALLBACK_IMG] : [FALLBACK_IMG]} alt={c.name} sizes="96px" loading="lazy" className="object-cover" />
                                 </div>
                                 <span className="text-[11px] mt-1.5 block text-gray-600 h-[2.5em] overflow-hidden leading-tight">{c.name}</span>
                             </div>
@@ -1437,11 +1441,13 @@ function ProductViewerContent({ initialProduct, hideBadges }) {
                 {activeView === 'VIDEO' ? (
                     <video src={getMediaPath('VIDEO') || ''} className="w-full h-full object-cover" controls autoPlay loop muted playsInline />
                 ) : (
-                    <img 
+                    <SafeImage 
                         src={getMediaPath(activeView) || FALLBACK_IMG} 
+                        fallbacks={[FALLBACK_IMG]}
                         alt={`${activeTitle || 'Flooring'} - ${activeColor?.name || ''}`} 
-                        className={`w-full h-full bg-white transition-opacity duration-200 group-hover:opacity-85 ${activeView === 'MAIN' ? 'object-cover' : 'object-contain'}`} 
-                        onError={(e) => { e.currentTarget.src = FALLBACK_IMG; }} 
+                        sizes="(max-width: 1024px) 100vw, 50vw"
+                        priority
+                        className={`bg-white transition-opacity duration-200 group-hover:opacity-85 ${activeView === 'MAIN' ? 'object-cover' : 'object-contain'}`} 
                     />
                 )}
             </div>
@@ -1464,14 +1470,20 @@ function ProductViewerContent({ initialProduct, hideBadges }) {
                                         onError={() => handleViewError(v)} 
                                      />
                                  )}
-                                 <img 
-                                    src={isVideo ? 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23c5a059" width="48px" height="48px"><path d="M0 0h24v24H0V0z" fill="none"/><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>' : (getMediaPath(v) || FALLBACK_IMG)} 
-                                    className={`w-[75px] h-[75px] min-w-[75px] shrink-0 object-cover border-2 rounded cursor-pointer transition ${activeView === v ? 'border-gold shadow-md' : 'border-gray-200 bg-gray-100'}`} 
-                                    onClick={() => setActiveView(v)} 
-                                    onLoad={() => setLoadedViews(prev => ({ ...prev, [viewKey]: true }))}
-                                    onError={() => handleViewError(v)} 
-                                    alt={`View ${v}`} 
-                                 />
+                                 <div
+                                    onClick={() => setActiveView(v)}
+                                    className={`w-[75px] h-[75px] min-w-[75px] shrink-0 border-2 rounded cursor-pointer transition overflow-hidden relative ${activeView === v ? 'border-gold shadow-md' : 'border-gray-200 bg-gray-100'}`}
+                                 >
+                                    <SafeImage
+                                       src={isVideo ? 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23c5a059" width="48px" height="48px"><path d="M0 0h24v24H0V0z" fill="none"/><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>' : (getMediaPath(v) || FALLBACK_IMG)}
+                                       alt={`View ${v}`}
+                                       sizes="75px"
+                                       loading="lazy"
+                                       className="object-cover"
+                                       onLoad={() => setLoadedViews(prev => ({ ...prev, [viewKey]: true }))}
+                                       onAllFailed={() => handleViewError(v)}
+                                    />
+                                 </div>
                                  {isVideo && (
                                      <div className="absolute top-1 right-1 bg-black/70 rounded-sm px-1.5 py-0.5 text-[8px] text-white font-bold tracking-widest pointer-events-none">MP4</div>
                                  )}
@@ -1805,12 +1817,14 @@ function ProductViewerContent({ initialProduct, hideBadges }) {
                       onMouseLeave={() => setZoomPos({x:50, y:50})} 
                       onTouchEnd={() => setZoomPos({x:50, y:50})}
                   >
-                      <img 
+                      <SafeImage 
                           src={getMediaPath(activeView) || FALLBACK_IMG} 
+                          fallbacks={[FALLBACK_IMG]}
                           alt="Zoomed Product" 
-                          className="w-full h-full object-contain transition-transform duration-150 ease-out lg:hover:scale-[2.2]"
+                          sizes="90vw"
+                          loading="eager"
+                          className="object-contain transition-transform duration-150 ease-out lg:hover:scale-[2.2]"
                           style={{ transformOrigin: `${zoomPos.x}% ${zoomPos.y}%` }}
-                          onError={(e) => { e.currentTarget.src = FALLBACK_IMG; }}
                       />
                   </div>
               </div>
