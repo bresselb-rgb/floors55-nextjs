@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { doc, getDoc } from "firebase/firestore";
 import {
   onAuthStateChanged,
@@ -23,7 +24,41 @@ function readStoredReferral() {
   }
 }
 
+function resolveReturnTarget() {
+  if (typeof window === 'undefined') return { type: 'path', target: '/' };
+  const params = new URLSearchParams(window.location.search);
+  const rawReturnTo = (params.get('returnTo') || '').trim();
+  if (
+    rawReturnTo.startsWith('/') &&
+    !rawReturnTo.startsWith('//') &&
+    !rawReturnTo.startsWith('/order-sample')
+  ) {
+    return { type: 'path', target: rawReturnTo };
+  }
+  if (document.referrer) {
+    try {
+      const refUrl = new URL(document.referrer);
+      if (
+        refUrl.origin === window.location.origin &&
+        !refUrl.pathname.startsWith('/order-sample')
+      ) {
+        return {
+          type: 'path',
+          target: `${refUrl.pathname}${refUrl.search}${refUrl.hash}`,
+        };
+      }
+    } catch {
+      // Ignore malformed referrer
+    }
+  }
+  if (window.history.length > 1) {
+    return { type: 'back', target: '' };
+  }
+  return { type: 'path', target: '/' };
+}
+
 export default function OrderSamplePage() {
+  const router = useRouter();
   const [product, setProduct] = useState('');
   const [color, setColor] = useState('');
   const [name, setName] = useState('');
@@ -53,6 +88,7 @@ export default function OrderSamplePage() {
   const [isSuccess, setIsSuccess] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const isSubmittingRef = useRef(false);
+  const [returnTarget, setReturnTarget] = useState({ type: 'path', target: '/' });
 
   // Capture query params on mount
   useEffect(() => {
@@ -61,6 +97,7 @@ export default function OrderSamplePage() {
       if (params.has('product')) setProduct(params.get('product') || '');
       if (params.has('color')) setColor(params.get('color') || '');
       setClientBrand(sessionStorage.getItem('client_brand'));
+      setReturnTarget(resolveReturnTarget());
     }
   }, []);
 
@@ -330,6 +367,24 @@ export default function OrderSamplePage() {
     }
   };
 
+  const navigateBack = useCallback(() => {
+    if (returnTarget?.type === 'path' && returnTarget.target) {
+      router.push(returnTarget.target);
+    } else if (returnTarget?.type === 'back') {
+      router.back();
+    } else {
+      router.push('/');
+    }
+  }, [returnTarget, router]);
+
+  useEffect(() => {
+    if (!isSuccess) return;
+    const timer = setTimeout(() => {
+      navigateBack();
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [isSuccess, navigateBack]);
+
   const handleOrderAnother = () => {
     setIsSuccess(false);
     setSubmitError('');
@@ -470,18 +525,27 @@ export default function OrderSamplePage() {
               {isSuccess ? (
                 <div className="text-center mt-4 bg-emerald-50 p-8 rounded-xl border border-emerald-200 space-y-4">
                   <p className="text-emerald-800 font-black text-lg">
-                    Sample Request Placed!
+                    Sample Request Received!
                   </p>
                   <p className="text-emerald-700 text-sm">
-                    We&apos;ve received your order and will process shipment shortly.
+                    Sample request received! Returning you to the previous page...
                   </p>
-                  <button
-                    type="button"
-                    onClick={handleOrderAnother}
-                    className="inline-block bg-black hover:bg-gold text-white hover:text-black font-black uppercase tracking-widest text-xs px-6 py-3 rounded-xl transition"
-                  >
-                    Order Another Sample
-                  </button>
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={navigateBack}
+                      className="inline-block bg-black hover:bg-gold text-white hover:text-black font-black uppercase tracking-widest text-xs px-6 py-3 rounded-xl transition cursor-pointer"
+                    >
+                      Return Now
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleOrderAnother}
+                      className="inline-block bg-white border border-gray-300 hover:border-gray-500 text-gray-800 font-bold uppercase tracking-widest text-xs px-6 py-3 rounded-xl transition cursor-pointer"
+                    >
+                      Order Another Sample
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-6">
