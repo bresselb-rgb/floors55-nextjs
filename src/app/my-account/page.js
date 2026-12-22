@@ -6,7 +6,9 @@ import { onAuthStateChanged, signOut } from "firebase/auth";
 import { doc, getDoc, updateDoc, setDoc } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { auth, db, storage, appId } from "../../lib/firebase";
+import Link from "next/link";
 import ClientBoardsManager from "../../components/ClientBoardsManager";
+import ProposalsManager from "../../components/ProposalsManager";
 
 export default function MyAccountPage() {
     const [user, setUser] = useState(null);
@@ -29,16 +31,19 @@ export default function MyAccountPage() {
     // TAB STATE
     const [activeTab, setActiveTab] = useState('overview'); // 'overview', 'proposals', 'boards', 'branding'
     
-    // Listen for tab hashes in the URL so "Finish & Return" goes to the right place
+    // Listen for tab hashes in the URL so Header workspace links & "Finish & Return" switch tabs immediately
     useEffect(() => {
-        if (typeof window !== 'undefined' && window.location.hash) {
+        const applyHashTab = () => {
+            if (typeof window === 'undefined' || !window.location.hash) return;
             const hash = window.location.hash.replace('#', '');
             if (['overview', 'proposals', 'boards', 'branding'].includes(hash)) {
                 setActiveTab(hash);
-                // Clean up the URL hash so it doesn't linger
                 window.history.replaceState(null, '', window.location.pathname);
             }
-        }
+        };
+        applyHashTab();
+        window.addEventListener('hashchange', applyHashTab);
+        return () => window.removeEventListener('hashchange', applyHashTab);
     }, []);
     
     const [showToast, setShowToast] = useState(false);
@@ -277,7 +282,7 @@ export default function MyAccountPage() {
                         onClick={() => setActiveTab('proposals')} 
                         className={`py-3 px-2 md:px-4 font-black text-[10px] md:text-xs uppercase tracking-widest whitespace-nowrap border-b-2 transition-all outline-none cursor-pointer flex items-center gap-2 ${activeTab === 'proposals' ? 'border-gold text-black' : 'border-transparent text-gray-400 hover:text-gray-800'}`}
                     >
-                        Proposals <span className="inline-block bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider animate-pulse">Coming Soon</span>
+                        Build a Quote &amp; Proposals
                     </button>
                     
                     {/* Hide Branding Tab if User is Staff */}
@@ -442,39 +447,28 @@ export default function MyAccountPage() {
 
                 </div>
 
-                {/* TAB 2: PROPOSALS (Coming Soon Mode) */}
+                {/* TAB 2: PROPOSALS & QUOTE BUILDER (Re-enabled) */}
                 <div className={activeTab === 'proposals' ? 'block space-y-6 animate-in fade-in duration-300' : 'hidden'}>
-                    <div className="bg-white p-8 md:p-12 rounded-2xl shadow-md border border-gray-200 text-center relative overflow-hidden">
-                        <div className="absolute top-0 left-0 w-full h-1.5 bg-gold"></div>
-                        <div className="w-16 h-16 bg-gold/10 text-gold rounded-full flex items-center justify-center text-3xl mx-auto mb-6">
-                            📋
+                    <div className="bg-blue-50 border border-blue-100 rounded-2xl p-5 shadow-inner flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h4 className="text-blue-900 font-black text-xs uppercase tracking-widest mb-2 flex items-center gap-2">
+                                <span className="text-base">📘</span> Quick Guide: Turnkey Proposals &amp; Quote Builder
+                            </h4>
+                            <ul className="text-blue-800 text-xs space-y-1.5 list-disc pl-5 leading-relaxed font-medium m-0">
+                                <li><strong>Start a New Quote:</strong> Open any product in the catalog and click <strong>&ldquo;+ Build Turnkey Proposal&rdquo;</strong> to configure square footage, waste factor, trims, labor, pad, and margin.</li>
+                                <li><strong>Manage &amp; Share:</strong> Edit saved quotes below, inspect cost vs. margin breakdowns, copy branded short links, or convert approved proposals into orders.</li>
+                            </ul>
                         </div>
-                        <h2 className="text-2xl font-black text-gray-900 mb-2">Turnkey Proposals</h2>
-                        <p className="text-sm text-gray-500 uppercase tracking-widest font-black text-gold mb-6 animate-pulse">Coming Soon to Floors 55 Pro</p>
-                        
-                        <p className="text-gray-600 text-sm max-w-lg mx-auto leading-relaxed mb-8">
-                            We are currently polishing our turnkey B2B bidding engine! Soon, you will be able to build itemized, client-facing flooring proposals directly from your portal—complete with dynamic trim selection, labor, carpet cushions, and custom profit margin sliders.
-                        </p>
-                        
-                        <div className="max-w-2xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-4 text-left border-t border-gray-100 pt-8">
-                            <div className="flex items-start gap-2 text-xs text-gray-600 leading-normal">
-                                <span className="text-gold font-black text-base leading-none">✓</span>
-                                <span><strong>Dynamic Markups:</strong> Instantly re-calculate materials, labor, and accessories with custom pricing sliders.</span>
-                            </div>
-                            <div className="flex items-start gap-2 text-xs text-gray-600 leading-normal">
-                                <span className="text-gold font-gold text-base leading-none">✓</span>
-                                <span><strong>1-Click PDF Generation:</strong> Print or email professional contracts directly to clients with your branding.</span>
-                            </div>
-                            <div className="flex items-start gap-2 text-xs text-gray-600 leading-normal">
-                                <span className="text-gold font-gold text-base leading-none">✓</span>
-                                <span><strong>Direct PO Submission:</strong> Convert approved client proposals into formal warehouse orders with one tap.</span>
-                            </div>
-                            <div className="flex items-start gap-2 text-xs text-gray-600 leading-normal">
-                                <span className="text-gold font-gold text-base leading-none">✓</span>
-                                <span><strong>White-Label Presenting:</strong> Present bids branded with your company's identity to protect your margins.</span>
-                            </div>
-                        </div>
+                        <Link
+                            href="/category"
+                            className="bg-black hover:bg-gold text-white hover:text-black px-5 py-3 rounded-xl font-black text-xs uppercase tracking-widest transition-colors whitespace-nowrap shrink-0 text-center"
+                            style={{ textDecoration: 'none' }}
+                        >
+                            + New Quote from Catalog
+                        </Link>
                     </div>
+
+                    <ProposalsManager proId={user?.uid} />
                 </div>
 
                 {/* TAB 3: CLIENT BOARDS */}
@@ -669,7 +663,7 @@ export default function MyAccountPage() {
                                 <div>
                                     <h4 className="font-bold text-gray-900 text-sm">Turnkey Proposals</h4>
                                     <p className="text-xs text-gray-600 mt-1 leading-relaxed">
-                                       We are currently polishing our turnkey B2B bidding engine! Soon, you will be able to build itemized, client-facing flooring proposals directly from your portal, complete with custom profit margins and labor costs.
+                                       Open any product in the catalog and click &ldquo;+ Build Turnkey Proposal&rdquo; to calculate square footage, trims, pad, labor, and custom margins. Manage and share all saved quotes inside the &ldquo;Build a Quote &amp; Proposals&rdquo; tab.
                                     </p>
                                     
                                 </div>

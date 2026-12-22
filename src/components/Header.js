@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, signInAnonymously, sendPasswordResetEmail } from "firebase/auth";
-import { collection, onSnapshot } from "firebase/firestore";
+import { collection, onSnapshot, doc, getDoc } from "firebase/firestore";
 
 let Link;
 let usePathname = () => '';
@@ -78,6 +78,8 @@ export default function Header() {
   const [allProducts, setAllProducts] = useState([]);
 
   const [user, setUser] = useState(null);
+  const [proLabel, setProLabel] = useState("Pro Portal");
+  const [isStaffUser, setIsStaffUser] = useState(false);
   const [categories, setCategories] = useState([]);
   const [hasSaleItems, setHasSaleItems] = useState(false);
   const [loginEmail, setLoginEmail] = useState('');
@@ -185,9 +187,37 @@ export default function Header() {
 
   useEffect(() => {
     if (!auth) return;
-    const unsubAuth = onAuthStateChanged(auth, (currentUser) => {
-      if (currentUser) setUser(currentUser);
-      else signInAnonymously(auth).catch(err => console.error(err));
+    const unsubAuth = onAuthStateChanged(auth, async (currentUser) => {
+      if (currentUser) {
+        setUser(currentUser);
+        if (!currentUser.isAnonymous && db) {
+          try {
+            const [staffSnap, userSnap] = await Promise.all([
+              getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'staff', currentUser.uid)),
+              getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', currentUser.uid)),
+            ]);
+            const isStaff = staffSnap.exists();
+            setIsStaffUser(isStaff);
+            if (isStaff) {
+              setProLabel('Staff Portal');
+            } else if (userSnap.exists()) {
+              const biz = (userSnap.data().business || userSnap.data().name || '').trim();
+              setProLabel(biz ? biz.split(/\s+/).slice(0, 2).join(' ') : 'Pro Portal');
+            } else {
+              setProLabel('Pro Portal');
+            }
+          } catch {
+            setProLabel('Pro Portal');
+          }
+        } else {
+          setIsStaffUser(false);
+          setProLabel('Pro Portal');
+        }
+      } else {
+        setIsStaffUser(false);
+        setProLabel('Pro Portal');
+        signInAnonymously(auth).catch(err => console.error(err));
+      }
     });
     return () => unsubAuth();
   }, []);
@@ -289,6 +319,8 @@ export default function Header() {
              r.keywords.some(k => k.toLowerCase().includes(query));
   });
 
+  const isLoggedInPro = Boolean(user && !user.isAnonymous && !clientBrand);
+
   if (pathname && (pathname.startsWith('/client/') || pathname.startsWith('/proposal/'))) return null;
   if (isProcessingMagicLink) return null; 
 
@@ -317,7 +349,7 @@ export default function Header() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between h-20 items-center">
             
-            <div className="flex items-center gap-8 h-full">
+            <div className="flex items-center gap-5 lg:gap-8 h-full min-w-0">
               <div className="flex items-center">
                 <Link href="/" onClick={closeMenu} className="flex items-center gap-3 group" style={{ textDecoration: 'none' }}>
                   {clientLogo ? (
@@ -333,7 +365,7 @@ export default function Header() {
                 </Link>
               </div>
 
-              <div className="hidden md:flex space-x-8 text-sm font-bold uppercase tracking-widest h-full items-center">
+              <div className="hidden md:flex gap-5 lg:gap-7 text-xs lg:text-sm font-bold uppercase tracking-wider h-full items-center whitespace-nowrap">
                 
                 {/* Products Dropdown */}
                 <div className="group relative h-full flex items-center">
@@ -357,8 +389,23 @@ export default function Header() {
                   </div>
                 </div>
 
-                {/* Programs Dropdown - Hidden in White-Label Client Mode */}
-                {!clientBrand && (
+                {/* Pro Workspace Shortcuts (Logged-In Pro/Staff) OR Programs Dropdown (Public) */}
+                {isLoggedInPro && (
+                  <>
+                    <Link href="/my-account#proposals" className="text-gray-900 hover:text-gold transition py-2 whitespace-nowrap flex items-center gap-1" style={{ textDecoration: 'none' }}>
+                      Build a Quote
+                    </Link>
+                    <Link href="/my-account#boards" className="text-gray-900 hover:text-gold transition py-2 whitespace-nowrap flex items-center gap-1" style={{ textDecoration: 'none' }}>
+                      Style Boards
+                    </Link>
+                    {!isStaffUser && (
+                      <Link href="/my-account#branding" className="text-gray-900 hover:text-gold transition py-2 whitespace-nowrap flex items-center gap-1" style={{ textDecoration: 'none' }}>
+                        White-Label
+                      </Link>
+                    )}
+                  </>
+                )}
+                {!clientBrand && !isLoggedInPro && (
                   <div className="group relative h-full flex items-center">
                     <button className="transition flex items-center gap-1 py-8 bg-transparent border-none font-bold uppercase cursor-pointer outline-none hover:opacity-70" style={{ color: '#000000' }}>
                       Programs ▾
@@ -423,42 +470,54 @@ export default function Header() {
               </div>
             </div>
 
-            <div className="hidden md:flex items-center gap-6">
+            <div className="hidden md:flex items-center gap-3 lg:gap-4 shrink-0">
               
               {/* DESKTOP SEARCH ICON */}
               <button 
                 onClick={() => setIsSearchOpen(true)} 
-                className={`transition-colors outline-none cursor-pointer p-2 ${clientBrand ? 'hover:opacity-70' : 'text-gray-500 hover:text-gold'}`} 
+                className={`transition-colors outline-none cursor-pointer p-2 ${clientBrand ? 'hover:opacity-70' : 'text-gray-600 hover:text-gold'}`} 
                 style={{ color: clientBrand ? brandText : undefined }} 
                 title="Search Catalog"
               >
                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
               </button>
 
-              {!clientBrand && (
-                <div className="flex items-center gap-4 text-[10px] font-bold uppercase tracking-widest text-gray-500 border-l border-gray-200 pl-6">
-                  {user && !user.isAnonymous ? (
-                    <div className="flex items-center gap-4">
-                       <Link href="/my-account" className="hover:text-gold transition uppercase tracking-widest outline-none text-gray-900 font-bold cursor-pointer flex items-center gap-1.5" style={{ textDecoration: 'none' }}>
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                          My Account
-                       </Link>
-                       <button onClick={handleLogout} className="hover:text-gold transition uppercase tracking-widest outline-none text-[#c5a059] bg-transparent border-none font-bold cursor-pointer">Sign Out</button>
-                    </div>
-                  ) : (
-                    <button onClick={() => setIsLoginModalOpen(true)} className="hover:text-gold transition uppercase tracking-widest outline-none bg-transparent border-none font-bold cursor-pointer text-gray-500 flex items-center gap-1.5">
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                        Sign In
-                    </button>
-                  )}
+              {!clientBrand && isLoggedInPro && (
+                <div className="flex items-center gap-3 border-l border-gray-200 pl-3 lg:pl-4">
+                  <Link
+                    href="/my-account"
+                    className="bg-gray-900 hover:bg-black text-white border border-gray-800 hover:border-gold px-4 py-2.5 rounded-full text-xs font-black uppercase tracking-wider flex items-center gap-2 shadow-md transition-all whitespace-nowrap"
+                    style={{ textDecoration: 'none' }}
+                    title="Open Pro Portal"
+                  >
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0 animate-pulse"></span>
+                    <span className="max-w-[140px] truncate">{proLabel}</span>
+                  </Link>
+                  <button
+                    onClick={handleLogout}
+                    className="text-xs font-bold uppercase tracking-wider text-gray-500 hover:text-red-600 transition bg-transparent border-none cursor-pointer outline-none whitespace-nowrap"
+                  >
+                    Sign Out
+                  </button>
                 </div>
               )}
-              <div className="flex items-center gap-3">
-                {!clientBrand && (
-                  <Link href="/become-a-pro" className="bg-gold text-black px-6 py-3 rounded-full text-xs font-bold uppercase hover:bg-black hover:text-white transition-all shadow-md" style={{ textDecoration: 'none' }}>Become a Pro</Link>
-                )}
-                <Link href="/general-contact" className="bg-black text-white px-6 py-3 rounded-full text-xs font-bold uppercase hover:bg-gold hover:text-black transition-all shadow-md" style={{ textDecoration: 'none' }}>Contact Us</Link>
-              </div>
+
+              {!clientBrand && !isLoggedInPro && (
+                <div className="flex items-center gap-2.5 border-l border-gray-200 pl-3 lg:pl-4">
+                  <button
+                    onClick={() => setIsLoginModalOpen(true)}
+                    className="bg-white hover:bg-gray-900 text-gray-900 hover:text-white border-2 border-gray-900 px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm transition-all cursor-pointer outline-none whitespace-nowrap"
+                  >
+                    <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <span>Pro Login</span>
+                  </button>
+                  <Link href="/become-a-pro" className="bg-gold text-black px-4 lg:px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-wider hover:bg-black hover:text-white transition-all shadow-md whitespace-nowrap" style={{ textDecoration: 'none' }}>Become a Pro</Link>
+                </div>
+              )}
+
+              {!isLoggedInPro && (
+                <Link href="/general-contact" className="bg-black text-white px-4 lg:px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider hover:bg-gold hover:text-black transition-all shadow-md whitespace-nowrap" style={{ textDecoration: 'none' }}>Contact Us</Link>
+              )}
             </div>
 
             {/* MOBILE ICONS */}
@@ -474,13 +533,25 @@ export default function Header() {
                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
               </button>
 
-              {!clientBrand && (
-                <button 
-                  onClick={() => user && !user.isAnonymous ? router.push('/my-account') : setIsLoginModalOpen(true)} 
-                  className={`p-2 focus:outline-none bg-transparent border-none cursor-pointer transition-colors ${user && !user.isAnonymous ? 'text-gold' : 'text-gray-500 hover:text-gold'}`}
-                  title={user && !user.isAnonymous ? "My Account" : "Sign In"}
+              {!clientBrand && isLoggedInPro && (
+                <Link
+                  href="/my-account"
+                  className="bg-gray-900 text-white px-3 py-1.5 rounded-full text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm whitespace-nowrap"
+                  style={{ textDecoration: 'none' }}
+                  title="Open Pro Portal"
                 >
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0 animate-pulse"></span>
+                  <span>Pro</span>
+                </Link>
+              )}
+              {!clientBrand && !isLoggedInPro && (
+                <button 
+                  onClick={() => setIsLoginModalOpen(true)} 
+                  className="bg-gray-900 text-white px-3 py-1.5 rounded-full text-[11px] font-black uppercase tracking-wider flex items-center gap-1 shadow-sm border-none cursor-pointer whitespace-nowrap"
+                  title="Pro Login"
+                >
+                  <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                  <span>Login</span>
                 </button>
               )}
 
@@ -505,7 +576,18 @@ export default function Header() {
                 <Link key={cat} href={getCategorySlug(cat)} onClick={() => setIsMobileMenuOpen(false)} className="block py-4 text-sm font-bold uppercase tracking-widest text-gray-900 border-b border-gray-50" style={{ textDecoration: 'none' }}>{cat}</Link>
               ))}
 
-              {!clientBrand && (
+              {isLoggedInPro && (
+                <div className="pt-4 mt-2">
+                  <p className="px-0 py-2 text-[10px] font-black uppercase tracking-widest text-gold">Pro Workspace</p>
+                  <Link href="/my-account#proposals" onClick={() => setIsMobileMenuOpen(false)} className="block py-4 text-sm font-bold uppercase tracking-widest text-gray-900 border-b border-gray-50" style={{ textDecoration: 'none' }}>Build a Quote</Link>
+                  <Link href="/my-account#boards" onClick={() => setIsMobileMenuOpen(false)} className="block py-4 text-sm font-bold uppercase tracking-widest text-gray-900 border-b border-gray-50" style={{ textDecoration: 'none' }}>Style Boards</Link>
+                  {!isStaffUser && (
+                    <Link href="/my-account#branding" onClick={() => setIsMobileMenuOpen(false)} className="block py-4 text-sm font-bold uppercase tracking-widest text-gray-900 border-b border-gray-50" style={{ textDecoration: 'none' }}>White-Label Setup</Link>
+                  )}
+                </div>
+              )}
+
+              {!clientBrand && !isLoggedInPro && (
                 <div className="pt-4 mt-2">
                   <p className="px-0 py-2 text-[10px] font-black uppercase tracking-widest text-gray-400">Trade &amp; Client Programs</p>
                   <Link href="/programs/realtors" onClick={() => setIsMobileMenuOpen(false)} className="block py-4 text-sm font-bold uppercase tracking-widest text-gray-900 border-b border-gray-50" style={{ textDecoration: 'none' }}>🏡 Realtor &amp; Client Concierge</Link>
@@ -532,22 +614,37 @@ export default function Header() {
                 )}
               </div>
 
-              {!clientBrand && (
-                <div className="pt-4 border-t border-gray-100 mt-2">
-                  {user && !user.isAnonymous ? (
-                    <>
-                      <Link href="/my-account" onClick={() => setIsMobileMenuOpen(false)} className="block w-full text-left py-4 text-sm font-bold uppercase tracking-widest text-gray-900 border-b border-gray-50" style={{ textDecoration: 'none' }}>My Account</Link>
-                      <button onClick={() => { handleLogout(); setIsMobileMenuOpen(false); }} className="block w-full text-left py-4 text-sm font-bold uppercase tracking-widest text-[#c5a059] border-b border-gray-50 outline-none bg-transparent cursor-pointer">Sign Out</button>
-                    </>
-                  ) : (
-                    <button onClick={() => { setIsLoginModalOpen(true); setIsMobileMenuOpen(false); }} className="block w-full text-left py-4 text-sm font-bold uppercase tracking-widest text-gray-900 border-b border-gray-50 outline-none bg-transparent cursor-pointer">Sign In</button>
-                  )}
-                </div>
-              )}
-
-              <div className="pt-6 space-y-3">
-                {!clientBrand && (
-                  <Link href="/become-a-pro" onClick={() => setIsMobileMenuOpen(false)} className="block w-full bg-gold text-black text-center px-6 py-4 rounded-full text-xs font-bold uppercase tracking-widest hover:bg-black hover:text-white transition-all shadow-md" style={{ textDecoration: 'none' }}>Become a Pro</Link>
+              <div className="pt-6 space-y-3 border-t border-gray-100 mt-4">
+                {!clientBrand && isLoggedInPro && (
+                  <>
+                    <Link
+                      href="/my-account"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="flex items-center justify-center gap-2 w-full bg-gray-900 text-white text-center px-6 py-4 rounded-full text-xs font-black uppercase tracking-widest hover:bg-black transition-all shadow-md"
+                      style={{ textDecoration: 'none' }}
+                    >
+                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0 animate-pulse"></span>
+                      <span>{proLabel}</span>
+                    </Link>
+                    <button
+                      onClick={() => { handleLogout(); setIsMobileMenuOpen(false); }}
+                      className="block w-full bg-red-50 text-red-600 text-center px-6 py-3.5 rounded-full text-xs font-bold uppercase tracking-widest border border-red-100 cursor-pointer"
+                    >
+                      Sign Out
+                    </button>
+                  </>
+                )}
+                {!clientBrand && !isLoggedInPro && (
+                  <>
+                    <button
+                      onClick={() => { setIsLoginModalOpen(true); setIsMobileMenuOpen(false); }}
+                      className="flex items-center justify-center gap-2 w-full bg-white text-gray-900 border-2 border-gray-900 text-center px-6 py-4 rounded-full text-xs font-black uppercase tracking-widest hover:bg-gray-900 hover:text-white transition-all shadow-sm cursor-pointer"
+                    >
+                      <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                      <span>Pro Login</span>
+                    </button>
+                    <Link href="/become-a-pro" onClick={() => setIsMobileMenuOpen(false)} className="block w-full bg-gold text-black text-center px-6 py-4 rounded-full text-xs font-black uppercase tracking-widest hover:bg-black hover:text-white transition-all shadow-md" style={{ textDecoration: 'none' }}>Become a Pro</Link>
+                  </>
                 )}
                 <Link href="/general-contact" onClick={() => setIsMobileMenuOpen(false)} className="block w-full bg-black text-white text-center px-6 py-4 rounded-full text-xs font-bold uppercase tracking-widest hover:bg-gold hover:text-black transition-all shadow-md" style={{ textDecoration: 'none' }}>Contact Us</Link>
               </div>
