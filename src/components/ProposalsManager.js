@@ -3,7 +3,29 @@
 
 import React, { useState, useEffect } from "react";
 import Link from 'next/link';
-import { collection, query, where, getDocs, doc, deleteDoc, updateDoc, getDoc, setDoc } from "firebase/firestore";
+import { collection, query, where, getDocs, doc, deleteDoc, updateDoc, getDoc, setDoc, addDoc } from "firebase/firestore";
+
+function getValidUntilDate(quote) {
+  if (quote?.validUntil) {
+    const parsed = new Date(quote.validUntil);
+    if (!Number.isNaN(parsed.getTime())) return parsed;
+  }
+  const created = quote?.createdAt ? new Date(quote.createdAt) : null;
+  if (!created || Number.isNaN(created.getTime())) return null;
+  const d = new Date(created);
+  d.setDate(d.getDate() + 30);
+  return d;
+}
+
+function getQuoteStatus(quote) {
+  const raw = (quote?.status || '').toLowerCase();
+  if (raw === 'approved') return 'approved';
+  if (raw === 'changes_requested') return 'changes_requested';
+  const validUntil = getValidUntilDate(quote);
+  if (validUntil && Date.now() > validUntil.getTime()) return 'expired';
+  if (raw === 'draft') return 'draft';
+  return 'sent';
+}
 import { db, appId } from "../lib/firebase";
 
 export default function ProposalsManager({ proId }) {
@@ -45,6 +67,9 @@ export default function ProposalsManager({ proId }) {
   
   const [isStaff, setIsStaff] = useState(false);
   const [editProposalBrand, setEditProposalBrand] = useState('custom');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [editUnitCost, setEditUnitCost] = useState(null);
+  const [liveUnitCost, setLiveUnitCost] = useState(null);
 
   const ABBEY_LOGO_URL = "https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/images%2Fabbey-logo.png?alt=media";
   const F55_LOGO_URL = "https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/images%2Ff55-pros-logo.jpg?alt=media";
@@ -90,14 +115,25 @@ export default function ProposalsManager({ proId }) {
 
   const copyToClipboard = async (quote) => {
       const targetPath = `/proposal/${quote.id}`;
-      const shortCode = Math.random().toString(36).substring(2, 8);
-      let finalUrl = `${window.location.origin}/s/${shortCode}`;
+      let finalUrl = `${window.location.origin}${targetPath}`;
 
       try {
-          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'short_links', shortCode), {
-              target: targetPath,
-              createdAt: new Date().toISOString()
-          });
+          let shortCode = '';
+          for (let attempt = 0; attempt < 5; attempt++) {
+              const candidate = Math.random().toString(36).substring(2, 8).padEnd(6, '0');
+              const existingSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'short_links', candidate));
+              if (!existingSnap.exists()) {
+                  shortCode = candidate;
+                  break;
+              }
+          }
+          if (shortCode) {
+              await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'short_links', shortCode), {
+                  target: targetPath,
+                  createdAt: new Date().toISOString()
+              });
+              finalUrl = `${window.location.origin}/s/${shortCode}`;
+          }
       } catch(err) {
           console.warn("Short link generation failed, using long URL.", err);
           finalUrl = `${window.location.origin}${targetPath}`;
@@ -114,6 +150,35 @@ export default function ProposalsManager({ proId }) {
           tempInput.select();
           try { document.execCommand("copy"); triggerToast("Link Copied"); } catch (err) { console.error('Fallback copy failed', err); }
           document.body.removeChild(tempInput);
+      }
+  };
+
+  const handleDuplicateQuote = async (quote) => {
+      if (!db) return;
+      try {
+          const {
+              id: _id,
+              respondedAt: _respondedAt,
+              clientSignatureName: _clientSignatureName,
+              clientContact: _clientContact,
+              clientNote: _clientNote,
+              validUntil: _validUntil,
+              ...rest
+          } = quote;
+          const baseProject = (rest.projectName || 'Flooring Project').trim();
+          const newProjectName = baseProject.endsWith('(Copy)') ? baseProject : `${baseProject} (Copy)`;
+          const duplicateDoc = {
+              ...rest,
+              projectName: newProjectName,
+              status: 'draft',
+              createdAt: new Date().toISOString(),
+          };
+          const docRef = await addDoc(collection(db, "artifacts", appId, "public", "data", "pro_quotes"), duplicateDoc);
+          setQuotes(prev => [{ id: docRef.id, ...duplicateDoc }, ...prev]);
+          triggerToast("Proposal Duplicated");
+      } catch (err) {
+          console.error("Error duplicating quote:", err);
+          alert("Failed to duplicate proposal.");
       }
   };
 
@@ -164,15 +229,36 @@ Thank you!`;
   };
 
   const handleEditClick = async (quote) => {
+      let prodData = null;
       try {
           const prodRef = doc(db, 'artifacts', appId, 'public', 'data', 'pricing', quote.productId);
           const prodSnap = await getDoc(prodRef);
-          if(prodSnap.exists()) {
-              setEditingProduct({ id: prodSnap.id, ...prodSnap.data() });
+          if (prodSnap.exists()) {
+              prodData = { id: prodSnap.id, ...prodSnap.data() };
+              setEditingProduct(prodData);
           }
       } catch(e) {
           console.error("Error fetching product for edit calculations", e);
       }
+
+      // Preserve the quote's saved unit cost by default instead of silently overwriting with live pricing
+      const prodIsCarpet = prodData?.category === 'Carpet' || (prodData?.category || '').toLowerCase().includes('carpet') || (quote.category || '').toLowerCase().includes('carpet');
+      const prodCartonSqft = parseFloat(prodData?.cartonSize) || parseFloat(prodData?.boxSqft) || 20;
+      const savedQty = parseFloat(quote.material?.qty) || 0;
+      const savedWholesale = parseFloat(quote.material?.wholesaleTotal);
+      const currentLivePrice = prodData?.price !== undefined ? Number(prodData.price) : null;
+
+      let preservedUnitCost = currentLivePrice ?? 0;
+      if (savedQty > 0 && !Number.isNaN(savedWholesale) && savedWholesale >= 0) {
+          if (prodIsCarpet) {
+              const savedPerSqyd = savedWholesale / savedQty;
+              preservedUnitCost = prodData?.unit === 'sqyd' ? savedPerSqyd : (savedPerSqyd / 9);
+          } else {
+              preservedUnitCost = savedWholesale / (savedQty * prodCartonSqft);
+          }
+      }
+      setEditUnitCost(preservedUnitCost);
+      setLiveUnitCost(currentLivePrice);
 
       setEditClientName(quote.clientName || '');
       setEditProjectName(quote.projectName || '');
@@ -224,7 +310,7 @@ Thank you!`;
 
   const isCarpet = editingProduct?.category === 'Carpet' || (editingProduct?.category || '').toLowerCase().includes('carpet');
   let cartonSqft = parseFloat(editingProduct?.cartonSize) || parseFloat(editingProduct?.boxSqft) || 20;
-  const basePrice = editingProduct?.price || 0;
+  const basePrice = editUnitCost !== null ? editUnitCost : (editingProduct?.price || 0);
   
   const netSqftNum = parseFloat(calcNetSqft) || 0;
   const totalSqftWithWaste = netSqftNum * parseFloat(calcWaste);
@@ -263,17 +349,18 @@ Thank you!`;
   const turnkeyRetailPrice = totalWholesaleProjectCost * (1 + (builderMargin / 100));
   const currentMarginVal = builderMargin > 0 ? ((builderMargin / (100 + builderMargin)) * 100).toFixed(1) : 0;
 
-  useEffect(() => {
-      if (padSelection === 'none') {
+  const handlePadSelectionChange = (newPadId) => {
+      setPadSelection(newPadId);
+      if (newPadId === 'none') {
           setPadCost('0.00');
-      } else if (padSelection !== 'custom_legacy') {
-          const pad = availablePads.find(p => p.id === padSelection);
+      } else if (newPadId !== 'custom_legacy') {
+          const pad = availablePads.find(p => p.id === newPadId);
           if (pad) {
               const pricePerSqft = pad.unit === 'sqyd' ? ((pad.price || 0) / 9) : (pad.price || 0);
               setPadCost(pricePerSqft.toFixed(2));
           }
       }
-  }, [padSelection, availablePads]);
+  };
 
   const handleSaveEdit = async () => {
       if (!editClientName.trim() || netSqftNum === 0) return;
@@ -329,19 +416,63 @@ Thank you!`;
       <div className="flex items-center justify-between mb-1">
           <h2 className="text-xl font-black uppercase tracking-tight">Active Proposals</h2>
       </div>
-      <p className="text-sm text-gray-500 mb-6">Manage your quotes and submit formal Purchase Orders to the warehouse.</p>
+      <p className="text-sm text-gray-500 mb-4">Manage your quotes and submit formal Purchase Orders to the warehouse.</p>
+
+      {!isLoading && quotes.length > 0 && (() => {
+          const counts = { all: quotes.length, open: 0, approved: 0, changes_requested: 0 };
+          quotes.forEach(q => {
+              const st = getQuoteStatus(q);
+              if (st === 'approved') counts.approved++;
+              else if (st === 'changes_requested') counts.changes_requested++;
+              else counts.open++;
+          });
+          const chips = [
+              { id: 'all', label: `All (${counts.all})` },
+              { id: 'open', label: `Open (${counts.open})` },
+              { id: 'approved', label: `Approved (${counts.approved})` },
+              { id: 'changes_requested', label: `Changes Requested (${counts.changes_requested})` },
+          ];
+          return (
+              <div className="flex flex-wrap gap-2 mb-6">
+                  {chips.map(chip => (
+                      <button
+                          key={chip.id}
+                          onClick={() => setStatusFilter(chip.id)}
+                          className={`px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest border transition-colors cursor-pointer outline-none ${statusFilter === chip.id ? 'bg-black text-white border-black' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-400'}`}
+                      >
+                          {chip.label}
+                      </button>
+                  ))}
+              </div>
+          );
+      })()}
 
       {isLoading ? (
           <div className="flex justify-center py-6"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-black"></div></div>
       ) : quotes.length === 0 ? (
-          <p className="text-gray-400 text-sm italic text-center py-6 bg-gray-50 rounded-xl border border-gray-100">No proposals generated yet. Find a product in the catalog and click "Build Custom Proposal".</p>
+          <p className="text-gray-400 text-sm italic text-center py-6 bg-gray-50 rounded-xl border border-gray-100">No proposals generated yet. Find a product in the catalog and click &quot;Build a Quote&quot;.</p>
       ) : (
           <div className="space-y-4">
-              {quotes.map(quote => {
+              {quotes.filter(quote => {
+                  if (statusFilter === 'all') return true;
+                  const st = getQuoteStatus(quote);
+                  if (statusFilter === 'open') return st === 'draft' || st === 'sent' || st === 'expired';
+                  return st === statusFilter;
+              }).map(quote => {
                   const markupVal = quote.totals?.margin || 20;
                   const marginVal = markupVal > 0 ? ((markupVal / (100 + markupVal)) * 100).toFixed(1) : 0;
+                  const validUntil = getValidUntilDate(quote);
+                  const statusKey = getQuoteStatus(quote);
+                  const statusBadgeMap = {
+                      draft: { label: 'Draft', cls: 'bg-gray-100 text-gray-700 border border-gray-200' },
+                      sent: { label: 'Sent', cls: 'bg-blue-50 text-blue-700 border border-blue-200' },
+                      approved: { label: 'Approved', cls: 'bg-emerald-100 text-emerald-800 border border-emerald-200' },
+                      changes_requested: { label: 'Changes Requested', cls: 'bg-amber-100 text-amber-800 border border-amber-200' },
+                      expired: { label: 'Expired', cls: 'bg-red-100 text-red-700 border border-red-200' },
+                  };
+                  const statusBadge = statusBadgeMap[statusKey] || statusBadgeMap.sent;
                   
-                  // Dynamic Logo and Branding Badge with strict support for Private Label
+                  // Dynamic Logo and Branding Badge with strict support for Unbranded
                   let displayLogo = F55_LOGO_URL;
                   let displayBrandName = "Floors 55 Pro";
                   let brandBadgeClass = "bg-gray-100 text-gray-800 border border-gray-200";
@@ -352,11 +483,11 @@ Thank you!`;
                       brandBadgeClass = "bg-blue-50 text-blue-800 border border-blue-200";
                   } else if (quote.brandOverride === 'custom' || quote.useCustomBranding) {
                       displayLogo = null;
-                      displayBrandName = "Custom Brand";
+                      displayBrandName = "Your Custom Branding";
                       brandBadgeClass = "bg-emerald-50 text-emerald-800 border border-emerald-200";
                   } else if (quote.brandOverride === 'private') {
                       displayLogo = null;
-                      displayBrandName = "Private Label";
+                      displayBrandName = "Unbranded";
                       brandBadgeClass = "bg-purple-50 text-purple-800 border border-purple-200";
                   }
 
@@ -375,12 +506,20 @@ Thank you!`;
                           )}
 
                           <div>
-                              <div className="flex items-center gap-2 mb-1">
+                              <div className="flex flex-wrap items-center gap-2 mb-1">
                                   <h3 className="font-bold text-gray-900 text-lg">{quote.clientName}</h3>
+                                  <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${statusBadge.cls}`}>
+                                      {statusBadge.label}
+                                  </span>
                                   <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest bg-gray-200 px-2 py-0.5 rounded-full">{new Date(quote.createdAt).toLocaleDateString()}</span>
                               </div>
                               <div className="flex flex-col gap-1">
                                   <p className="text-xs font-bold text-gray-500">{quote.projectName || 'Flooring Project'} &bull; {quote.productName} ({quote.colorName})</p>
+                                  {validUntil && (
+                                      <p className={`text-[11px] font-bold m-0 ${statusKey === 'expired' ? 'text-red-600' : 'text-gray-400'}`}>
+                                          Valid Until: {validUntil.toLocaleDateString()}
+                                      </p>
+                                  )}
                                   <div className="flex flex-wrap items-center gap-2 mt-1">
                                       <span className="text-sm font-black text-gray-900 font-mono">${quote.totals?.turnkeyRetail?.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) || '0.00'}</span>
                                       <span className="text-[10px] text-gold font-black uppercase tracking-widest border border-gold/30 bg-gold/10 px-1.5 py-0.5 rounded">{markupVal}% Markup</span>
@@ -388,6 +527,15 @@ Thank you!`;
                                           {displayBrandName}
                                       </span>
                                   </div>
+                                  {(quote.respondedAt || quote.clientSignatureName || quote.clientNote) && (
+                                      <div className={`mt-2 p-2.5 rounded-lg border text-xs ${statusKey === 'approved' ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-900'}`}>
+                                          <div className="font-bold">
+                                              {quote.clientSignatureName ? `Signed by ${quote.clientSignatureName}` : 'Client response'}
+                                              {quote.respondedAt ? ` • ${new Date(quote.respondedAt).toLocaleDateString()}` : ''}
+                                          </div>
+                                          {quote.clientNote && <div className="mt-1 opacity-90">&ldquo;{quote.clientNote}&rdquo;</div>}
+                                      </div>
+                                  )}
                               </div>
                           </div>
                       </div>
@@ -402,6 +550,9 @@ Thank you!`;
                         
                         <div className="h-6 w-px bg-gray-200 hidden md:block mx-1"></div>
                         
+                        <button onClick={() => handleDuplicateQuote(quote)} className="bg-white border border-gray-200 hover:bg-gray-100 text-gray-700 px-3 py-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer outline-none shadow-sm" title="Duplicate Proposal">
+                            Duplicate
+                        </button>
                         <button onClick={() => handleOrderRequest(quote)} className="bg-white border border-blue-200 hover:bg-blue-50 text-blue-600 px-3 py-2.5 rounded-lg transition-colors cursor-pointer outline-none shadow-sm" title="Email PO / Request Formal Quote">
                             📤 Order
                         </button>
@@ -601,6 +752,20 @@ Thank you!`;
                               <span>Coverage Required:</span>
                               <span>{finalMaterialCoverageSqft.toFixed(1)} sqft ({finalMaterialQty} {finalMaterialUnit})</span>
                           </div>
+                          {liveUnitCost !== null && editUnitCost !== null && Math.abs(liveUnitCost - editUnitCost) > 0.001 && (
+                              <div className="mt-3 p-3 rounded-lg bg-amber-50 border border-amber-200 flex flex-col gap-2 text-xs text-amber-900">
+                                  <span>
+                                      Saved unit cost: <strong>${editUnitCost.toFixed(2)}</strong> &bull; Current wholesale: <strong>${liveUnitCost.toFixed(2)}</strong>
+                                  </span>
+                                  <button
+                                      type="button"
+                                      onClick={() => setEditUnitCost(liveUnitCost)}
+                                      className="self-start bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest cursor-pointer outline-none"
+                                  >
+                                      Refresh to current wholesale price
+                                  </button>
+                              </div>
+                          )}
                       </div>
 
                       {/* STEP 2: ACCESSORIES */}
@@ -610,7 +775,7 @@ Thank you!`;
                               <div className="space-y-3 mb-4">
                                   <div>
                                       <label className="block text-[10px] font-bold uppercase text-gray-500 mb-1">Select Carpet Cushion</label>
-                                      <select value={padSelection} onChange={e => setPadSelection(e.target.value)} className="w-full p-2.5 border border-gray-200 rounded-lg focus:border-gold outline-none text-sm bg-white cursor-pointer">
+                                      <select value={padSelection} onChange={e => handlePadSelectionChange(e.target.value)} className="w-full p-2.5 border border-gray-200 rounded-lg focus:border-gold outline-none text-sm bg-white cursor-pointer">
                                           <option value="none">No Pad Included</option>
                                           {availablePads.map(pad => {
                                               const padP_sqft = pad.unit === 'sqyd' ? ((pad.price || 0) / 9) : (pad.price || 0);
@@ -750,10 +915,10 @@ Thank you!`;
                               onChange={e => setEditProposalBrand(e.target.value)} 
                               className="w-full p-3 border border-gray-700 rounded-xl text-sm font-bold bg-gray-800 text-white focus:border-gold outline-none cursor-pointer"
                           >
-                              {!isStaff && <option value="custom">My Custom Branding</option>}
+                              {!isStaff && <option value="custom">Your Custom Branding</option>}
                               <option value="f55">Floors 55 Pro</option>
                               {isStaff && <option value="abbey">Abbey Carpet & Floor</option>}
-                              <option value="private">Private Label (Hide Brands)</option>
+                              <option value="private">Unbranded (Hide Manufacturer)</option>
                           </select>
                       </div>
 

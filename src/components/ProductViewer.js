@@ -1768,8 +1768,9 @@ function ProductViewerContent({ initialProduct, hideBadges }) {
                                   <div className="text-lg font-mono text-gray-200">${totalWholesaleProjectCost.toFixed(2)}</div>
                               </div>
                               <div className="text-right flex flex-col items-end">
-                                  <div className="text-[10px] text-gold font-bold uppercase tracking-widest mb-1 flex items-center gap-2">
-                                      Margin: {builderMargin}%
+                                  <div className="text-[10px] text-gold font-bold uppercase tracking-widest mb-1 flex flex-col items-end">
+                                      <span>Markup: {builderMargin}%</span>
+                                      <span className="text-[9px] text-gray-400 capitalize">Yields Margin: {builderMargin > 0 ? ((builderMargin / (100 + builderMargin)) * 100).toFixed(1) : '0.0'}%</span>
                                   </div>
                                   <div className="text-2xl font-black text-white font-mono">${turnkeyRetailPrice.toFixed(2)}</div>
                                   <div className="text-[9px] text-emerald-400 font-bold uppercase tracking-widest mt-1">Gross Profit: ${(turnkeyRetailPrice - totalWholesaleProjectCost).toFixed(2)}</div>
@@ -1785,10 +1786,10 @@ function ProductViewerContent({ initialProduct, hideBadges }) {
                                   onChange={e => setProposalBrand(e.target.value)} 
                                   className="w-full p-3 border border-gray-700 rounded-xl text-sm font-bold bg-gray-800 text-white focus:border-gold outline-none cursor-pointer"
                               >
-                                  {!isStaff && <option value="custom">My Custom Branding</option>}
+                                  {!isStaff && <option value="custom">Your Custom Branding</option>}
                                   <option value="f55">Floors 55 Pro</option>
                                   {isStaff && <option value="abbey">Abbey Carpet & Floor</option>}
-                                  {isStaff && <option value="private">Private Label (Hide Brands)</option>}
+                                  {isStaff && <option value="private">Unbranded (Hide Manufacturer)</option>}
                               </select>
                           </div>
 

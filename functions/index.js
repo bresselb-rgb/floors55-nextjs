@@ -90,7 +90,7 @@ exports.sendProWelcomeEmail = onDocumentCreated("artifacts/{appId}/public/data/u
 
         // 3. Format Account Manager details
         const amName = userData.accountManager?.name || "General Support";
-        const amPhone = userData.accountManager?.phone || "503-555-0199";
+        const amPhone = userData.accountManager?.phone || "(503) 662-9230";
         const amEmail = userData.accountManager?.email || "support@floors55.com";
 
         // 4. Send the Beautiful HTML Welcome Email
@@ -153,7 +153,7 @@ exports.resendProWelcomeEmail = onDocumentCreated("artifacts/{appId}/public/data
 
         // 4. Format Account Manager details
         const amName = userData.accountManager?.name || "General Support";
-        const amPhone = userData.accountManager?.phone || "503-555-0199";
+        const amPhone = userData.accountManager?.phone || "(503) 662-9230";
         const amEmail = userData.accountManager?.email || "support@floors55.com";
 
         // 5. Send Email

@@ -8,6 +8,44 @@ import { onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 import { auth, db, appId } from "../../../lib/firebase";
 import SafeImage from "../../../components/SafeImage";
 
+function getValidUntilDate(quote) {
+    if (quote?.validUntil) {
+        const parsed = new Date(quote.validUntil);
+        if (!Number.isNaN(parsed.getTime())) return parsed;
+    }
+    const created = quote?.createdAt ? new Date(quote.createdAt) : null;
+    if (!created || Number.isNaN(created.getTime())) return null;
+    const d = new Date(created);
+    d.setDate(d.getDate() + 30);
+    return d;
+}
+
+function getEffectiveStatus(quote, validUntil) {
+    const raw = (quote?.status || '').toLowerCase();
+    if (raw === 'approved') return 'approved';
+    if (raw === 'changes_requested') return 'changes_requested';
+    if (validUntil && Date.now() > validUntil.getTime()) return 'expired';
+    if (raw === 'draft') return 'draft';
+    return 'sent';
+}
+
+function formatSmsHref(rawPhone, bodyText) {
+    const digits = String(rawPhone || '').replace(/\D/g, '');
+    if (!digits) return '';
+    const e164 = digits.length === 10
+        ? `+1${digits}`
+        : (digits.length === 11 && digits.startsWith('1') ? `+${digits}` : `+${digits}`);
+    return `sms:${e164}?body=${encodeURIComponent(bodyText)}`;
+}
+
+function formatTelHref(rawPhone) {
+    const digits = String(rawPhone || '').replace(/\D/g, '');
+    if (!digits) return '';
+    return digits.length === 10
+        ? `tel:+1${digits}`
+        : (digits.length === 11 && digits.startsWith('1') ? `tel:+${digits}` : `tel:+${digits}`);
+}
+
 export default function ProposalPage({ params }) {
     const unwrappedParams = use(params);
     const proposalId = unwrappedParams.id;
@@ -17,6 +55,16 @@ export default function ProposalPage({ params }) {
     const [productDetails, setProductDetails] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState(false);
+
+    // Client response modal state
+    const [modalAction, setModalAction] = useState(null); // 'approved' | 'changes_requested' | null
+    const [clientSigName, setClientSigName] = useState('');
+    const [clientEmail, setClientEmail] = useState('');
+    const [clientPhone, setClientPhone] = useState('');
+    const [clientNote, setClientNote] = useState('');
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState('');
+    const [responseResult, setResponseResult] = useState(null);
 
     useEffect(() => {
         let isMounted = true;
@@ -32,7 +80,10 @@ export default function ProposalPage({ params }) {
                 }
 
                 const quoteData = quoteSnap.data();
-                if (isMounted) setQuote(quoteData);
+                if (isMounted) {
+                    setQuote(quoteData);
+                    if (quoteData.clientName) setClientSigName(quoteData.clientName);
+                }
 
                 // Fetch Pro profile and product details in parallel
                 const [proSnap, pDoc] = await Promise.all([
@@ -105,7 +156,81 @@ export default function ProposalPage({ params }) {
             if (isPrivateLabel) sessionStorage.setItem('private_label', 'true');
             else sessionStorage.removeItem('private_label');
         }
-    }, [proProfile, quote]);
+    }, [proProfile, quote, proposalId]);
+
+    const openResponseModal = (action) => {
+        setSubmitError('');
+        setModalAction(action);
+        if (action === 'approved' && !clientSigName.trim() && quote?.clientName) {
+            setClientSigName(quote.clientName);
+        }
+    };
+
+    const handleSubmitResponse = async (e) => {
+        e.preventDefault();
+        if (!modalAction) return;
+
+        if (modalAction === 'approved' && !clientSigName.trim()) {
+            setSubmitError('Please type your full name to sign and approve this proposal.');
+            return;
+        }
+        if (modalAction === 'changes_requested' && !clientNote.trim()) {
+            setSubmitError('Please enter a short note describing what you would like adjusted.');
+            return;
+        }
+
+        setIsSubmitting(true);
+        setSubmitError('');
+
+        try {
+            let idToken = '';
+            try {
+                if (auth.currentUser) {
+                    idToken = await auth.currentUser.getIdToken();
+                }
+            } catch (_) {}
+
+            const headers = { 'Content-Type': 'application/json' };
+            if (idToken) headers.Authorization = `Bearer ${idToken}`;
+
+            const res = await fetch('/api/proposal/respond', {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({
+                    quoteId: proposalId,
+                    action: modalAction,
+                    clientName: clientSigName.trim(),
+                    clientEmail: clientEmail.trim(),
+                    clientPhone: clientPhone.trim(),
+                    clientNote: clientNote.trim(),
+                }),
+            });
+
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                setSubmitError(data.error || 'Could not submit your response. Please try again.');
+                return;
+            }
+
+            setQuote((prev) => ({
+                ...prev,
+                status: data.status || modalAction,
+                respondedAt: data.respondedAt || new Date().toISOString(),
+                clientSignatureName: modalAction === 'approved' ? clientSigName.trim() : prev?.clientSignatureName,
+                clientNote: clientNote.trim() || prev?.clientNote,
+                clientContact: (clientEmail.trim() || clientPhone.trim())
+                    ? { email: clientEmail.trim(), phone: clientPhone.trim() }
+                    : prev?.clientContact,
+            }));
+            setResponseResult(data);
+            setModalAction(null);
+        } catch (err) {
+            console.error('Error submitting proposal response:', err);
+            setSubmitError('Network error while submitting your response. Please try again.');
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
 
     if (isLoading) {
         return (
@@ -120,7 +245,7 @@ export default function ProposalPage({ params }) {
         return (
             <div className="flex-1 flex flex-col items-center justify-center min-h-screen bg-gray-50 px-4 text-center print:hidden">
                 <h1 className="text-3xl font-black mb-2">Proposal Not Found</h1>
-                <p className="text-gray-500 max-w-md">We couldn't locate this proposal. The link may be invalid or the project was removed by your contractor.</p>
+                <p className="text-gray-500 max-w-md">We couldn&apos;t locate this proposal. The link may be invalid or the project was removed by your contractor.</p>
             </div>
         );
     }
@@ -132,8 +257,26 @@ export default function ProposalPage({ params }) {
     const ABBEY_LOGO_URL = "https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/images%2Fabbey-logo.png?alt=media";
     const F55_LOGO_URL = "https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/images%2Ff55-pros-logo.jpg?alt=media";
 
-    const businessName = isAbbey ? "Abbey Carpet & Floor" : (isF55 ? "Floors 55 Pro" : (proProfile?.business || "Your Flooring Professional"));
-    
+    const businessName = isAbbey
+        ? "Abbey Carpet & Floor"
+        : (isF55 ? "Floors 55 Pro" : (proProfile?.business || proProfile?.displayName || "Your Flooring Professional"));
+
+    // Respect custom branding / unbranded fallback for contact info
+    const proPhone = responseResult?.proPhone
+        || proProfile?.phone
+        || proProfile?.businessPhone
+        || proProfile?.cellPhone
+        || proProfile?.contactPhone
+        || ((isF55 || isAbbey) ? "(503) 662-9230" : "");
+
+    const proEmail = responseResult?.proEmail
+        || proProfile?.email
+        || proProfile?.businessEmail
+        || proProfile?.contactEmail
+        || ((isF55 || isAbbey) ? "admin@floors55pro.com" : "");
+
+    const proDisplayName = responseResult?.proName || businessName;
+
     // Explicitly force the F55 Logo if the F55 brand is selected
     const logoUrl = isAbbey ? ABBEY_LOGO_URL : (isF55 ? F55_LOGO_URL : (proProfile?.logoUrl || ""));
     
@@ -142,6 +285,26 @@ export default function ProposalPage({ params }) {
     
     // Add a gold accent if the background is white, otherwise use the brand background
     const accentColor = brandBgColor.toLowerCase() === '#ffffff' ? '#c5a059' : brandBgColor;
+
+    // Validity & status
+    const validUntil = getValidUntilDate(quote);
+    const statusKey = getEffectiveStatus(quote, validUntil);
+
+    const statusBadgeMap = {
+        approved: { label: 'Approved', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+        changes_requested: { label: 'Changes Requested', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
+        expired: { label: 'Expired', cls: 'bg-red-100 text-red-700 border-red-200' },
+        draft: { label: 'Draft', cls: 'bg-gray-100 text-gray-700 border-gray-200' },
+        sent: { label: 'Open', cls: 'bg-blue-50 text-blue-700 border-blue-200' },
+    };
+    const statusBadge = statusBadgeMap[statusKey] || statusBadgeMap.sent;
+
+    const handoffActionText = statusKey === 'approved' ? 'approved' : 'requested changes on';
+    const handoffMessage = `Hi ${proDisplayName}, I just ${handoffActionText} the proposal for ${quote.projectName || 'my flooring project'} (${quote.clientName || 'Client'}).`;
+    const smsHref = proPhone ? formatSmsHref(proPhone, handoffMessage) : '';
+    const mailtoHref = proEmail
+        ? `mailto:${proEmail}?subject=${encodeURIComponent(`Proposal Update: ${quote.projectName || 'Flooring Project'} - ${quote.clientName || 'Client'}`)}&body=${encodeURIComponent(handoffMessage + (quote.clientNote ? `\n\nNote: ${quote.clientNote}` : ''))}`
+        : '';
 
     // Product Image Logic
     const safePrefix = quote.imgPrefix || productDetails?.imgPrefix || '';
@@ -205,29 +368,127 @@ export default function ProposalPage({ params }) {
                 <p className="text-[10px] md:text-xs print:text-[8px] font-black italic tracking-widest uppercase mt-2 print:mt-1 opacity-80 m-0">Official Turnkey Proposal</p>
             </header>
 
-            <main className="flex-1 max-w-4xl mx-auto w-full px-4 sm:px-6 py-12 print:py-4 print:px-0">
+            <main className="flex-1 max-w-4xl mx-auto w-full px-4 sm:px-6 py-8 md:py-12 print:py-4 print:px-0">
                 
                 {/* ACTION BAR (Hidden on PDF) */}
-                <div className="flex justify-end mb-6 print:hidden">
-                    <button onClick={() => window.print()} className="bg-gray-900 text-white px-6 py-2.5 rounded-full font-bold text-xs uppercase tracking-widest hover:bg-gold hover:text-black transition-colors flex items-center gap-2 outline-none cursor-pointer shadow-md">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6 print:hidden">
+                    <div className="flex flex-wrap items-center gap-2">
+                        {statusKey !== 'approved' && (
+                            <>
+                                <button
+                                    onClick={() => openResponseModal('approved')}
+                                    className="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-full font-bold text-xs uppercase tracking-widest transition-colors flex items-center justify-center gap-2 outline-none cursor-pointer shadow-md"
+                                >
+                                    <span>✓</span> Approve Quote
+                                </button>
+                                <button
+                                    onClick={() => openResponseModal('changes_requested')}
+                                    className="flex-1 sm:flex-none bg-white border border-gray-300 hover:border-amber-500 hover:bg-amber-50 text-gray-800 px-5 py-2.5 rounded-full font-bold text-xs uppercase tracking-widest transition-colors flex items-center justify-center gap-2 outline-none cursor-pointer shadow-sm"
+                                >
+                                    Request Changes
+                                </button>
+                            </>
+                        )}
+                    </div>
+                    <button onClick={() => window.print()} className="bg-gray-900 text-white px-6 py-2.5 rounded-full font-bold text-xs uppercase tracking-widest hover:bg-gold hover:text-black transition-colors flex items-center justify-center gap-2 outline-none cursor-pointer shadow-md">
                         <span>📄</span> Download PDF / Print
                     </button>
                 </div>
 
+                {/* RESPONSE CONFIRMATION BANNER (Hidden on PDF) */}
+                {(statusKey === 'approved' || statusKey === 'changes_requested') && (
+                    <div className={`mb-6 p-5 rounded-2xl border print:hidden ${statusKey === 'approved' ? 'bg-emerald-50 border-emerald-200 text-emerald-950' : 'bg-amber-50 border-amber-200 text-amber-950'}`}>
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                            <div>
+                                <p className="text-sm font-black uppercase tracking-wide m-0">
+                                    {statusKey === 'approved' ? 'Proposal Approved' : 'Change Request Sent'}
+                                </p>
+                                <p className="text-xs mt-1 opacity-90 m-0">
+                                    {statusKey === 'approved'
+                                        ? `Signed by ${quote.clientSignatureName || quote.clientName}${quote.respondedAt ? ` on ${new Date(quote.respondedAt).toLocaleDateString()}` : ''}.`
+                                        : `Submitted${quote.respondedAt ? ` on ${new Date(quote.respondedAt).toLocaleDateString()}` : ''}.`}
+                                </p>
+                                {quote.clientNote && (
+                                    <p className="text-xs mt-2 bg-white/70 border border-current/10 rounded-lg px-3 py-2 m-0">
+                                        &ldquo;{quote.clientNote}&rdquo;
+                                    </p>
+                                )}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                {smsHref && (
+                                    <a
+                                        href={smsHref}
+                                        className="bg-gray-900 hover:bg-black text-white px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-colors text-center"
+                                        style={{ textDecoration: 'none' }}
+                                    >
+                                        Text {proDisplayName}
+                                    </a>
+                                )}
+                                {mailtoHref && (
+                                    <a
+                                        href={mailtoHref}
+                                        className="bg-white border border-gray-300 hover:border-gray-400 text-gray-800 px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-colors text-center"
+                                        style={{ textDecoration: 'none' }}
+                                    >
+                                        Email Pro
+                                    </a>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                )}
+
                 {/* PROPOSAL TITLE BLOCK - Squashed for print */}
                 <div className="bg-white p-8 md:p-10 print:p-4 rounded-3xl print:rounded-xl shadow-sm border border-gray-100 mb-8 print:mb-3 relative overflow-hidden print:border-gray-300 print:shadow-none">
                     <div className="absolute top-0 left-0 w-2 h-full print:w-1" style={{ backgroundColor: accentColor }}></div>
-                    <div className="flex flex-col md:flex-row md:justify-between md:items-end gap-6 print:gap-2">
+                    <div className="flex flex-col md:flex-row md:justify-between md:items-start gap-6 print:gap-2">
                         <div>
-                            <h2 className="text-[10px] print:text-[8px] font-black uppercase tracking-widest text-gray-400 mb-2 print:mb-0.5">Prepared For:</h2>
+                            <div className="flex flex-wrap items-center gap-2 mb-2 print:mb-0.5">
+                                <h2 className="text-[10px] print:text-[8px] font-black uppercase tracking-widest text-gray-400 m-0">Prepared For:</h2>
+                                <span className={`text-[10px] print:text-[7px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full border ${statusBadge.cls}`}>
+                                    {statusBadge.label}
+                                </span>
+                            </div>
                             <h1 className="text-3xl md:text-4xl print:text-xl font-black text-gray-900 leading-none">{quote.clientName}</h1>
                             <p className="text-lg print:text-xs text-gray-500 mt-2 print:mt-0.5 font-medium">{quote.projectName}</p>
                         </div>
-                        <div className="text-left md:text-right">
-                            <p className="text-xs print:text-[8px] font-bold text-gray-400 uppercase tracking-widest mb-1 print:mb-0">Date Issued</p>
-                            <p className="text-sm print:text-[10px] font-bold text-gray-900">{new Date(quote.createdAt).toLocaleDateString()}</p>
+                        <div className="text-left md:text-right flex flex-row md:flex-col gap-6 md:gap-2">
+                            <div>
+                                <p className="text-xs print:text-[8px] font-bold text-gray-400 uppercase tracking-widest mb-1 print:mb-0 m-0">Date Issued</p>
+                                <p className="text-sm print:text-[10px] font-bold text-gray-900 m-0">{new Date(quote.createdAt).toLocaleDateString()}</p>
+                            </div>
+                            {validUntil && (
+                                <div>
+                                    <p className="text-xs print:text-[8px] font-bold text-gray-400 uppercase tracking-widest mb-1 print:mb-0 m-0">Valid Until</p>
+                                    <p className={`text-sm print:text-[10px] font-bold m-0 ${statusKey === 'expired' ? 'text-red-600' : 'text-gray-900'}`}>
+                                        {validUntil.toLocaleDateString()}
+                                    </p>
+                                </div>
+                            )}
                         </div>
                     </div>
+
+                    {/* PRO CONTACT BLOCK (Visible on screen AND print/PDF) */}
+                    {(businessName || proPhone || proEmail) && (
+                        <div className="mt-6 print:mt-2 pt-4 print:pt-2 border-t border-gray-100 print:border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs print:text-[8px] text-gray-600">
+                            <div>
+                                <span className="font-bold uppercase tracking-widest text-gray-400 mr-2">Prepared By:</span>
+                                <span className="font-bold text-gray-900">{businessName}</span>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-4 print:gap-3">
+                                {proPhone && (
+                                    <a href={formatTelHref(proPhone)} className="font-bold text-gray-900 hover:underline" style={{ textDecoration: 'none' }}>
+                                        {proPhone}
+                                    </a>
+                                )}
+                                {proEmail && (
+                                    <a href={`mailto:${proEmail}`} className="font-bold text-gray-900 hover:underline" style={{ textDecoration: 'none' }}>
+                                        {proEmail}
+                                    </a>
+                                )}
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 {/* THE SELECTED PRODUCT - Squashed for print */}
@@ -374,17 +635,135 @@ export default function ProposalPage({ params }) {
                         <p className="text-xs print:text-[8px] text-gray-600 mb-8 print:mb-6">The prices, specifications, and conditions are satisfactory and are hereby accepted. You are authorized to do the work as specified.</p>
                         
                         <div className="grid grid-cols-2 gap-8 print:gap-6">
-                            <div className="border-t border-gray-400 print:border-gray-500 pt-2 print:pt-1">
-                                <span className="text-xs print:text-[8px] font-bold text-gray-500 uppercase tracking-widest block">Signature</span>
+                            <div>
+                                {statusKey === 'approved' && quote.clientSignatureName && (
+                                    <p className="text-base print:text-xs font-serif italic text-gray-900 mb-1 m-0">{quote.clientSignatureName}</p>
+                                )}
+                                <div className="border-t border-gray-400 print:border-gray-500 pt-2 print:pt-1">
+                                    <span className="text-xs print:text-[8px] font-bold text-gray-500 uppercase tracking-widest block">Signature</span>
+                                </div>
                             </div>
-                            <div className="border-t border-gray-400 print:border-gray-500 pt-2 print:pt-1">
-                                <span className="text-xs print:text-[8px] font-bold text-gray-500 uppercase tracking-widest block">Date</span>
+                            <div>
+                                {statusKey === 'approved' && quote.respondedAt && (
+                                    <p className="text-sm print:text-[10px] font-bold text-gray-900 mb-1 m-0">{new Date(quote.respondedAt).toLocaleDateString()}</p>
+                                )}
+                                <div className="border-t border-gray-400 print:border-gray-500 pt-2 print:pt-1">
+                                    <span className="text-xs print:text-[8px] font-bold text-gray-500 uppercase tracking-widest block">Date</span>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
             </main>
+
+            {/* RESPONSE MODAL (Hidden on PDF) */}
+            {modalAction && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 print:hidden">
+                    <div
+                        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+                        onClick={() => !isSubmitting && setModalAction(null)}
+                    ></div>
+                    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md relative z-10 overflow-hidden">
+                        <div className="p-5 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
+                            <div>
+                                <h3 className="text-base font-black uppercase tracking-tight text-gray-900 m-0">
+                                    {modalAction === 'approved' ? 'Approve Proposal' : 'Request Changes'}
+                                </h3>
+                                <p className="text-xs text-gray-500 mt-0.5 m-0">{quote.projectName || 'Flooring Project'}</p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => !isSubmitting && setModalAction(null)}
+                                className="text-gray-400 hover:text-black text-xl font-bold bg-transparent border-none cursor-pointer outline-none"
+                            >
+                                ✕
+                            </button>
+                        </div>
+
+                        <form onSubmit={handleSubmitResponse} className="p-5 space-y-4">
+                            <div>
+                                <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-1">
+                                    {modalAction === 'approved' ? 'Full Name (Electronic Signature) *' : 'Your Name (Optional)'}
+                                </label>
+                                <input
+                                    type="text"
+                                    value={clientSigName}
+                                    onChange={(e) => setClientSigName(e.target.value)}
+                                    required={modalAction === 'approved'}
+                                    placeholder="Type your full name"
+                                    className="w-full p-2.5 border border-gray-200 rounded-lg text-sm focus:border-gray-900 outline-none bg-gray-50"
+                                />
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-1">Email (Optional)</label>
+                                    <input
+                                        type="email"
+                                        value={clientEmail}
+                                        onChange={(e) => setClientEmail(e.target.value)}
+                                        placeholder="you@example.com"
+                                        className="w-full p-2.5 border border-gray-200 rounded-lg text-sm focus:border-gray-900 outline-none bg-gray-50"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-1">Phone (Optional)</label>
+                                    <input
+                                        type="tel"
+                                        value={clientPhone}
+                                        onChange={(e) => setClientPhone(e.target.value)}
+                                        placeholder="(503) 555-0100"
+                                        className="w-full p-2.5 border border-gray-200 rounded-lg text-sm focus:border-gray-900 outline-none bg-gray-50"
+                                    />
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="block text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-1">
+                                    {modalAction === 'changes_requested' ? 'What should be adjusted? *' : 'Note (Optional)'}
+                                </label>
+                                <textarea
+                                    rows={3}
+                                    value={clientNote}
+                                    onChange={(e) => setClientNote(e.target.value)}
+                                    required={modalAction === 'changes_requested'}
+                                    placeholder={modalAction === 'changes_requested'
+                                        ? 'Example: Can we compare a lighter color or add the hallway?'
+                                        : 'Optional scheduling or project note'}
+                                    className="w-full p-2.5 border border-gray-200 rounded-lg text-sm focus:border-gray-900 outline-none bg-gray-50 resize-none"
+                                />
+                            </div>
+
+                            {submitError && (
+                                <p className="text-xs font-bold text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2 m-0">
+                                    {submitError}
+                                </p>
+                            )}
+
+                            <div className="flex gap-2 pt-2">
+                                <button
+                                    type="button"
+                                    disabled={isSubmitting}
+                                    onClick={() => setModalAction(null)}
+                                    className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-xl font-bold text-xs uppercase tracking-widest cursor-pointer outline-none disabled:opacity-50"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={isSubmitting}
+                                    className={`flex-1 text-white py-3 rounded-xl font-bold text-xs uppercase tracking-widest cursor-pointer outline-none disabled:opacity-50 ${modalAction === 'approved' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-gray-900 hover:bg-black'}`}
+                                >
+                                    {isSubmitting
+                                        ? 'Submitting...'
+                                        : (modalAction === 'approved' ? 'Confirm Approval' : 'Send Request')}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
 
             {/* BRANDED FOOTER */}
             <footer className="py-12 print:py-2 text-center mt-auto border-t border-gray-200 print:hidden" style={{ backgroundColor: brandBgColor, color: brandTextColor }}>
