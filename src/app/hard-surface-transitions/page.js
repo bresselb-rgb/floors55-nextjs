@@ -2,18 +2,26 @@ import React from 'react';
 import Link from 'next/link';
 
 const BASE_URL = 'https://www.floors55pro.com';
+const DEFAULT_OG_IMAGE = 'https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/images%2Fheros%2Fmain-hero.jpg?alt=media';
 
 export const metadata = {
-  title: 'Flooring Transitions & Moldings Guide: T-Molding, Reducer & Stair Nose',
-  description: 'Learn when to specify T-Moldings, Reducers, End Caps, Quarter Round, and Flush vs. Overlap Stair Nosings for LVP, Laminate, and Hardwood installations.',
+  title: 'Flooring Transitions & Moldings Guide',
+  description: 'Learn when to specify T-moldings, reducers, end caps, quarter round, and flush vs. overlap stair nosings for LVP, laminate, and hardwood floors.',
   alternates: {
     canonical: `${BASE_URL}/hard-surface-transitions`,
   },
   openGraph: {
-    title: 'Hard Surface Flooring Transitions & Moldings Guide | Floors 55 Pro',
-    description: 'Understand T-Moldings, Reducers, End Caps, Quarter Round, and Stair Nosings for LVP, Laminate, and Hardwood projects.',
+    title: 'Flooring Transitions & Moldings Guide | Floors 55 Pro',
+    description: 'Learn when to specify T-moldings, reducers, end caps, quarter round, and flush vs. overlap stair nosings for LVP, laminate, and hardwood floors.',
     url: `${BASE_URL}/hard-surface-transitions`,
     type: 'article',
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Flooring Transitions & Moldings Guide | Floors 55 Pro',
+    description: 'Learn when to specify T-moldings, reducers, end caps, quarter round, and flush vs. overlap stair nosings for LVP, laminate, and hardwood floors.',
+    images: [DEFAULT_OG_IMAGE],
   },
 };
 

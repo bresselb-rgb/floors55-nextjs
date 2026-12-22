@@ -2,18 +2,26 @@ import React from 'react';
 import Link from 'next/link';
 
 const BASE_URL = 'https://www.floors55pro.com';
+const DEFAULT_OG_IMAGE = 'https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/images%2Fheros%2Fmain-hero.jpg?alt=media';
 
 export const metadata = {
-  title: 'Flooring Installation Prep Checklist | Portland & Lake Oswego',
-  description: 'Step-by-step checklist to prepare your Portland or Lake Oswego home or jobsite for flooring installation—acclimation, HVAC settings, subfloor prep, and walkthroughs.',
+  title: 'Flooring Installation Prep Checklist',
+  description: 'Step-by-step checklist to prep your Portland or Lake Oswego home or jobsite for flooring install: acclimation, HVAC, subfloor prep, and walkthroughs.',
   alternates: {
     canonical: `${BASE_URL}/installation-prep`,
   },
   openGraph: {
-    title: 'Flooring Installation Preparation Guide | Floors 55 Pro',
-    description: 'How to prepare your home or jobsite before, during, and after professional flooring installation.',
+    title: 'Flooring Installation Prep Checklist | Floors 55 Pro',
+    description: 'Step-by-step checklist to prep your Portland or Lake Oswego home or jobsite for flooring install: acclimation, HVAC, subfloor prep, and walkthroughs.',
     url: `${BASE_URL}/installation-prep`,
     type: 'article',
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Flooring Installation Prep Checklist | Floors 55 Pro',
+    description: 'Step-by-step checklist to prep your Portland or Lake Oswego home or jobsite for flooring install: acclimation, HVAC, subfloor prep, and walkthroughs.',
+    images: [DEFAULT_OG_IMAGE],
   },
 };
 

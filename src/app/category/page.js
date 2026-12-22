@@ -10,19 +10,26 @@ import SeoCatalogWrapper from "../../components/SeoCatalogWrapper";
 export const dynamic = 'force-dynamic';
 
 const BASE_URL = "https://www.floors55pro.com";
+const DEFAULT_OG_IMAGE = "https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/images%2Fheros%2Fmain-hero.jpg?alt=media";
 
-// Note: Root layout.js automatically appends "| Floors 55 Pro Portal"
 export const metadata = {
-  title: "All Flooring Collections | Portland & Lake Oswego Showrooms",
-  description: "Shop our complete catalog of LVP, engineered hardwood, carpet, laminate, and tile with fast local warehouse will-call or turnkey installation. Retail prices shown—verified pros sign in for trade pricing. Call or text (503) 662-9230 for a quote!",
+  title: "All Flooring Collections",
+  description: "Shop LVP, engineered hardwood, carpet, laminate, and tile with Local Warehouse Will-Call in Portland & Lake Oswego. Call (503) 662-9230 for quotes.",
   alternates: {
     canonical: `${BASE_URL}/category`,
   },
   openGraph: {
-    title: "All Flooring Collections | Portland & Lake Oswego Showrooms",
-    description: "Shop LVP, hardwood, carpet, laminate, and tile with fast local warehouse will-call or turnkey installation. Retail prices shown—verified pros sign in for trade pricing. Call or text (503) 662-9230!",
+    title: "All Flooring Collections | Floors 55 Pro",
+    description: "Shop LVP, engineered hardwood, carpet, laminate, and tile with Local Warehouse Will-Call in Portland & Lake Oswego. Call (503) 662-9230 for quotes.",
     url: `${BASE_URL}/category`,
     type: "website",
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "All Flooring Collections | Floors 55 Pro",
+    description: "Shop LVP, engineered hardwood, carpet, laminate, and tile with Local Warehouse Will-Call in Portland & Lake Oswego. Call (503) 662-9230 for quotes.",
+    images: [DEFAULT_OG_IMAGE],
   },
 };
 
@@ -36,7 +43,7 @@ export default async function AllCategoriesPage() {
     const snap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'pricing'));
     snap.forEach((d) => {
       const data = d.data();
-      if (data.isVisible !== false) {
+      if (data.isVisible !== false && data.isAccessory !== true) {
         const displayTitle = data.usePrivateName && data.privateName ? data.privateName : (data.name || d.id);
         allServerProducts.push({
           id: d.id,

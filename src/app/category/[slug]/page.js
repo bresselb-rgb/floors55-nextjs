@@ -10,50 +10,61 @@ import SeoCatalogWrapper from "../../../components/SeoCatalogWrapper";
 export const dynamic = "force-dynamic";
 
 const BASE_URL = "https://www.floors55pro.com";
+const DEFAULT_OG_IMAGE = "https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/images%2Fheros%2Fmain-hero.jpg?alt=media";
 
 const CATEGORY_MAP = {
   "luxury-vinyl": {
     name: "Luxury Vinyl (LVP)",
     matchKeys: ["luxury vinyl", "lvp", "vinyl", "spc", "wpc"],
-    title: "Luxury Vinyl Plank (LVP) Flooring | Portland & Lake Oswego Showrooms",
+    title: "Luxury Vinyl Plank (LVP) Flooring",
     description:
-      "Shop 100% waterproof SPC & WPC Luxury Vinyl Plank (LVP) with fast local warehouse will-call or turnkey installation. Retail prices shown—verified pros sign in for trade pricing. Call or text (503) 662-9230 for a quote!",
+      "Shop 100% waterproof SPC & WPC Luxury Vinyl Plank with Local Warehouse Will-Call in Portland & Lake Oswego. Trade pricing for pros—(503) 662-9230.",
     lowPrice: "1.99",
     highPrice: "6.99",
   },
   carpet: {
     name: "Carpet",
-    matchKeys: ["carpet", "cushion", "pad"],
-    title: "Designer & Multi-Family Broadloom Carpet | Portland & Lake Oswego Showrooms",
+    matchKeys: ["carpet"],
+    excludeKeys: ["cushion", "pad"],
+    title: "Designer & Multi-Family Carpet",
     description:
-      "Shop residential designer carpet, pet-proof styles, and multi-family turnover carpet with fast local warehouse will-call or turnkey installation. Retail prices shown—verified pros sign in for trade pricing. Call or text (503) 662-9230!",
+      "Shop residential designer carpet, pet-proof styles, and multi-family turnover broadloom with Local Warehouse Will-Call. Call (503) 662-9230 for quotes.",
     lowPrice: "1.49",
     highPrice: "8.99",
+  },
+  "carpet-cushion": {
+    name: "Carpet Cushion",
+    matchKeys: ["cushion", "pad"],
+    title: "Carpet Cushion & Underlayment Pads",
+    description:
+      "Browse moisture-barrier, memory foam, and commercial carpet cushion pads staged for Local Warehouse Will-Call in Portland & Lake Oswego.",
+    lowPrice: "0.49",
+    highPrice: "1.99",
   },
   hardwood: {
     name: "Hardwood",
     matchKeys: ["hardwood", "wood", "oak", "hickory", "maple"],
-    title: "Engineered & Solid Hardwood Flooring | Portland & Lake Oswego Showrooms",
+    title: "Engineered & Solid Hardwood Flooring",
     description:
-      "Shop wide-plank European White Oak, Hickory, and engineered hardwood with fast local warehouse will-call or turnkey installation. Retail prices shown—verified pros sign in for trade pricing. Call or text (503) 662-9230 for a quote!",
+      "Shop wide-plank European White Oak, Hickory, and engineered hardwood with Local Warehouse Will-Call in Portland & Lake Oswego. (503) 662-9230.",
     lowPrice: "4.49",
     highPrice: "14.99",
   },
   laminate: {
     name: "Laminate",
     matchKeys: ["laminate"],
-    title: "Waterproof AC4/AC5 Laminate Flooring | Portland & Lake Oswego Showrooms",
+    title: "Waterproof AC4 & AC5 Laminate Flooring",
     description:
-      "Shop scratch-resistant, waterproof AC4 and AC5 laminate flooring with fast local warehouse will-call or turnkey installation. Retail prices shown—verified pros sign in for trade pricing. Call or text (503) 662-9230 for a quote!",
+      "Shop scratch-resistant, waterproof AC4 and AC5 laminate flooring with Local Warehouse Will-Call in Portland & Lake Oswego. Call (503) 662-9230.",
     lowPrice: "2.29",
     highPrice: "5.99",
   },
   tile: {
     name: "Tile",
     matchKeys: ["tile", "porcelain", "ceramic", "mosaic", "stone"],
-    title: "Porcelain, Ceramic & Natural Stone Tile | Portland & Lake Oswego Showrooms",
+    title: "Porcelain, Ceramic & Stone Tile",
     description:
-      "Shop large-format porcelain, ceramic, and natural stone tile with fast local warehouse will-call or turnkey installation. Retail prices shown—verified pros sign in for trade pricing. Call or text (503) 662-9230 for a quote!",
+      "Shop large-format porcelain, ceramic, and natural stone tile with Local Warehouse Will-Call in Portland & Lake Oswego. Trade pricing—(503) 662-9230.",
     lowPrice: "2.49",
     highPrice: "12.99",
   },
@@ -68,6 +79,10 @@ function matchesCategorySlug(productCategory = "", slug = "") {
     return catLower.includes(slugLower.replace(/-/g, " "));
   }
 
+  if (config.excludeKeys && config.excludeKeys.some((key) => catLower.includes(key))) {
+    return false;
+  }
+
   if (slugLower === "tile") {
     // Avoid matching "Vista Tile Collection" when its primary category is Luxury Vinyl
     if (catLower.includes("vinyl") || catLower.includes("lvp")) return false;
@@ -80,10 +95,12 @@ export async function generateMetadata({ params }) {
   const { slug } = await params;
   const cleanSlug = String(slug || "").toLowerCase();
   const cleanName = cleanSlug.replace(/-/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
+  const rawFallbackTitle = `${cleanName} Flooring`;
+  const fallbackTitle = rawFallbackTitle.length <= 44 ? rawFallbackTitle : rawFallbackTitle.slice(0, 44).trim();
   const config = CATEGORY_MAP[cleanSlug] || {
     name: cleanName,
-    title: `${cleanName} Flooring | Portland & Lake Oswego Showrooms`,
-    description: `Shop ${cleanName.toLowerCase()} flooring with fast local warehouse will-call or turnkey installation. Listed at retail—verified pros sign in for trade pricing. Call or text (503) 662-9230 for a quote!`,
+    title: fallbackTitle,
+    description: `Shop ${cleanName.toLowerCase()} flooring with Local Warehouse Will-Call in Portland & Lake Oswego. Verified pros sign in for trade pricing—(503) 662-9230.`,
   };
 
   return {
@@ -97,6 +114,13 @@ export async function generateMetadata({ params }) {
       description: config.description,
       url: `${BASE_URL}/category/${cleanSlug}`,
       type: "website",
+      images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${config.title} | Floors 55 Pro`,
+      description: config.description,
+      images: [DEFAULT_OG_IMAGE],
     },
   };
 }
@@ -108,8 +132,8 @@ export default async function CategorySlugPage({ params }) {
   const cleanName = cleanSlug.replace(/-/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
   const config = CATEGORY_MAP[cleanSlug] || {
     name: cleanName,
-    title: `${cleanName} Flooring | Portland & Lake Oswego Showrooms`,
-    description: `Shop ${cleanName.toLowerCase()} flooring with fast local warehouse will-call or turnkey installation. Listed at retail—verified pros sign in for trade pricing. Call or text (503) 662-9230 for a quote!`,
+    title: `${cleanName} Flooring`,
+    description: `Shop ${cleanName.toLowerCase()} flooring with Local Warehouse Will-Call in Portland & Lake Oswego. Verified pros sign in for trade pricing—(503) 662-9230.`,
     lowPrice: "1.99",
     highPrice: "9.99",
   };
@@ -128,7 +152,7 @@ export default async function CategorySlugPage({ params }) {
     );
     snap.forEach((d) => {
       const data = d.data();
-      if (data.isVisible !== false && matchesCategorySlug(data.category, cleanSlug)) {
+      if (data.isVisible !== false && data.isAccessory !== true && matchesCategorySlug(data.category, cleanSlug)) {
         const displayTitle =
           data.usePrivateName && data.privateName
             ? data.privateName

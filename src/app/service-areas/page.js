@@ -46,7 +46,7 @@ export default function ServiceAreasPage() {
         '@id': `${BASE_URL}/#organization`,
         name: 'Floors 55 Pro',
         url: `${BASE_URL}/service-areas`,
-        telephone: '+1-503-673-1333',
+        telephone: '+1-503-662-9230',
         parentOrganization: {
             '@type': 'HomeAndConstructionBusiness',
             name: 'Floors 55 Abbey Carpet & Floor',
@@ -281,7 +281,7 @@ export default function ServiceAreasPage() {
                                 <span className="text-[#c5a059]">To Your Jobsite.</span>
                             </h1>
                             <p className="mt-3 md:mt-4 text-gray-600 text-sm sm:text-base md:text-lg leading-relaxed max-w-2xl">
-                                Anchored by our <strong className="text-gray-900">Portland (SE Water Ave)</strong> and <strong className="text-gray-900">Lake Oswego (Oswego Village)</strong> sample showrooms, Floors 55 Pro provides contractors, builders, designers, and property managers with on-site project measuring, rapid <strong className="text-gray-900">will-call at our local warehouse</strong>, and <strong className="text-gray-900">professional flooring installation by request</strong>.
+                                Anchored by our <strong className="text-gray-900">Portland (SE Water Ave)</strong> and <strong className="text-gray-900">Lake Oswego (Oswego Village)</strong> sample showrooms, Floors 55 Pro provides contractors, builders, designers, and property managers with on-site project measuring, rapid <strong className="text-gray-900">Local Warehouse Will-Call</strong>, and <strong className="text-gray-900">professional flooring installation by request</strong>.
                             </p>
                         </div>
 
@@ -414,7 +414,7 @@ export default function ServiceAreasPage() {
                                 </h3>
                                 <div className="flex flex-wrap gap-1.5">
                                     <span className="text-[11px] font-semibold text-[#c5a059] bg-amber-50 px-2.5 py-1 rounded-md border border-[#c5a059]/30">
-                                        local warehouse
+                                        Local Warehouse Will-Call
                                     </span>
                                     <span className="text-[11px] font-semibold text-gray-800 bg-gray-100 px-2.5 py-1 rounded-md border border-gray-200">
                                         Installation Available by Request
@@ -560,7 +560,7 @@ export default function ServiceAreasPage() {
                                 2. Overflow &amp; Schedule Relief (Property Mgmt)
                             </h4>
                             <p className="text-sm text-gray-600 leading-relaxed">
-                                Crews booked out or tackling a tight multi-unit turnover? In addition to wholesale material supply and local warehouse, Floors 55 Pro offers professional installation services by request—giving you reliable backup labor capacity whenever your timeline demands it.
+                                Crews booked out or tackling a tight multi-unit turnover? In addition to wholesale material supply and Local Warehouse Will-Call, Floors 55 Pro offers professional installation services by request—giving you reliable backup labor capacity whenever your timeline demands it.
                             </p>
                         </div>
 

@@ -4,19 +4,26 @@ import Link from 'next/link';
 import { TIER_1_CITIES } from '@/lib/serviceAreasData';
 
 const BASE_URL = 'https://www.floors55pro.com';
+const DEFAULT_OG_IMAGE = 'https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/images%2Fheros%2Fmain-hero.jpg?alt=media';
 
-// Note: Root layout.js automatically appends "| Floors 55 Pro Portal"
 export const metadata = {
-    title: 'Portland & Lake Oswego Trade Showrooms',
-    description: 'Visit our Portland (1320 SE Water Ave) and Lake Oswego (Oswego Village) trade showrooms for client sample consultations, on-site project measures, and wholesale flooring support.',
+    title: 'Portland & Lake Oswego Showrooms',
+    description: 'Visit our Portland (1320 SE Water Ave) and Lake Oswego trade showrooms for client samples, on-site measures, and Local Warehouse Will-Call.',
     alternates: {
         canonical: `${BASE_URL}/locations`
     },
     openGraph: {
-        title: 'Portland & Lake Oswego Trade Showrooms | Floors 55 Pro',
-        description: 'Visit our Portland (1320 SE Water Ave) and Lake Oswego (Oswego Village) trade showrooms for client sample consultations, on-site project measures, and wholesale flooring support.',
+        title: 'Portland & Lake Oswego Showrooms | Floors 55 Pro',
+        description: 'Visit our Portland (1320 SE Water Ave) and Lake Oswego trade showrooms for client samples, on-site measures, and Local Warehouse Will-Call.',
         url: `${BASE_URL}/locations`,
-        type: 'website'
+        type: 'website',
+        images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }]
+    },
+    twitter: {
+        card: 'summary_large_image',
+        title: 'Portland & Lake Oswego Showrooms | Floors 55 Pro',
+        description: 'Visit our Portland (1320 SE Water Ave) and Lake Oswego trade showrooms for client samples, on-site measures, and Local Warehouse Will-Call.',
+        images: [DEFAULT_OG_IMAGE]
     }
 };
 
@@ -39,7 +46,7 @@ export default function LocationsPage() {
                 '@type': 'WholesaleStore',
                 name: 'Floors 55 Pro — Portland Trade & Sample Showroom',
                 url: `${BASE_URL}/locations`,
-                telephone: '+1-503-491-1776',
+                telephone: '+1-503-662-9230',
                 priceRange: '$$',
                 address: {
                     '@type': 'PostalAddress',
@@ -67,7 +74,7 @@ export default function LocationsPage() {
                 '@type': 'WholesaleStore',
                 name: 'Floors 55 Pro — Lake Oswego Trade Showroom (Oswego Village)',
                 url: `${BASE_URL}/locations`,
-                telephone: '+1-503-673-1333',
+                telephone: '+1-503-662-9230',
                 priceRange: '$$',
                 address: {
                     '@type': 'PostalAddress',
@@ -177,7 +184,7 @@ export default function LocationsPage() {
                                 </div>
                                 <div className="flex items-center gap-3">
                                     <span className="text-[#c5a059] font-bold">📞</span>
-                                    <a href="tel:5034911776" className="font-semibold text-gray-900 hover:text-[#c5a059] transition">
+                                    <a href="tel:5036629230" className="font-semibold text-gray-900 hover:text-[#c5a059] transition">
                                         (503) 662-9230
                                     </a>
                                 </div>
@@ -230,8 +237,8 @@ export default function LocationsPage() {
                                 </div>
                                 <div className="flex items-center gap-3">
                                     <span className="text-[#c5a059] font-bold">📞</span>
-                                    <a href="tel:5036731333" className="font-semibold text-gray-900 hover:text-[#c5a059] transition">
-                                        (503) 673-1333
+                                    <a href="tel:5036629230" className="font-semibold text-gray-900 hover:text-[#c5a059] transition">
+                                        (503) 662-9230
                                     </a>
                                 </div>
                                 <div className="flex items-center gap-3">
@@ -260,14 +267,14 @@ export default function LocationsPage() {
                     </div>
                 </div>
 
-                {/* local warehouse & Installation Note */}
+                {/* Local Warehouse Will-Call & Installation Note */}
                 <div className="mt-6 bg-amber-50/70 border border-[#c5a059]/40 rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
                         <span className="text-xs font-bold uppercase tracking-wider text-[#c5a059]">
                             Trade Logistics &amp; Turnkey Support
                         </span>
                         <h3 className="text-lg font-bold text-gray-900 mt-0.5">
-                            local warehouse &amp; Installation by Request
+                            Local Warehouse Will-Call &amp; Installation by Request
                         </h3>
                         <p className="text-sm text-gray-700 mt-1">
                             While our Portland and Lake Oswego showrooms handle sample selections and on-site measure dispatch, bulk material orders are staged for rapid <strong>will-call pickup at our local warehouse</strong>. Need labor support? We also offer <strong>professional installation by request</strong>.

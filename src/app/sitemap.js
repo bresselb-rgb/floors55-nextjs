@@ -51,7 +51,7 @@ export default async function sitemap() {
     priority: 0.85,
   }));
 
-  // 3. Dynamically fetch all live products from your Firestore Database
+  // 3. Dynamically fetch all live non-accessory products from your Firestore Database
   let productRoutes = [];
   try {
     if (!auth.currentUser) {
@@ -62,7 +62,7 @@ export default async function sitemap() {
     
     querySnapshot.forEach((doc) => {
       const data = doc.data();
-      if (data.isVisible !== false) {
+      if (data.isVisible !== false && data.isAccessory !== true) {
         productRoutes.push({
           url: `${baseUrl}/product/${encodeURIComponent(doc.id)}`,
           lastModified: new Date(),

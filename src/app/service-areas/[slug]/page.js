@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { TIER_1_CITIES } from '@/lib/serviceAreasData';
 
 const BASE_URL = 'https://www.floors55pro.com';
+const DEFAULT_OG_IMAGE = 'https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/images%2Fheros%2Fmain-hero.jpg?alt=media';
 
 // Rotates the 3 SEO installation angles based on each city's primary project profile
 function getCityInstallCopy(city) {
@@ -43,12 +44,19 @@ export async function generateMetadata({ params }) {
     const city = TIER_1_CITIES.find((c) => c.slug === slug);
     if (!city) return {};
 
-    // Root layout.js automatically appends "| Floors 55 Pro"
-    const pageTitle = `Flooring Showrooms, On-Site Measures & Installation in ${city.name}, ${city.state}`;
-    const hubDistanceText = city.isHub
-        ? `directly from our ${city.closestHub}`
+    const cityState = `${city.name}, ${city.state}`;
+    const primaryTitle = `Flooring & Takeoffs in ${cityState}`;
+    const pageTitle = primaryTitle.length <= 44 ? primaryTitle : `Flooring in ${cityState}`;
+
+    const hubText = city.isHub
+        ? `at our ${city.closestHub}`
         : `via our ${city.closestHub} (${Number(city.miles)} mi)`;
-    const pageDesc = `${city.tagline} Serving ${city.name} homeowners, contractors, builders, and property managers ${hubDistanceText}. Trade pricing, Local Warehouse Will-Call & installation by request.`;
+    const rawDesc = `Trade flooring supply, on-site measures, and Local Warehouse Will-Call in ${cityState} ${hubText}. Call (503) 662-9230 for quotes.`;
+    const pageDesc = rawDesc.length > 155
+        ? rawDesc.slice(0, 154).replace(/\s+\S*$/, '') + '…'
+        : rawDesc.length < 120
+        ? `Shop trade flooring, on-site measures, Local Warehouse Will-Call, and installation by request in ${cityState} ${hubText}. Call (503) 662-9230.`
+        : rawDesc;
 
     return {
         title: pageTitle,
@@ -61,6 +69,13 @@ export async function generateMetadata({ params }) {
             description: pageDesc,
             url: `${BASE_URL}/service-areas/${city.slug}`,
             type: 'website',
+            images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }],
+        },
+        twitter: {
+            card: 'summary_large_image',
+            title: `${pageTitle} | Floors 55 Pro`,
+            description: pageDesc,
+            images: [DEFAULT_OG_IMAGE],
         },
     };
 }

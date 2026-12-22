@@ -2,18 +2,26 @@ import React from 'react';
 import Link from 'next/link';
 
 const BASE_URL = 'https://www.floors55pro.com';
+const DEFAULT_OG_IMAGE = 'https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/images%2Fheros%2Fmain-hero.jpg?alt=media';
 
 export const metadata = {
-  title: 'Floor Care & Cleaning Guide: LVP, Hardwood, Laminate & Carpet',
-  description: 'Manufacturer-approved cleaning and maintenance instructions for Luxury Vinyl Plank (LVP), Engineered Hardwood, Laminate, and Carpet in Pacific Northwest homes.',
+  title: 'Floor Care & Maintenance Guide',
+  description: 'Manufacturer-approved cleaning and maintenance instructions for LVP, engineered hardwood, laminate, and carpet in Pacific Northwest homes.',
   alternates: {
     canonical: `${BASE_URL}/floor-care`,
   },
   openGraph: {
     title: 'Floor Care & Maintenance Guide | Floors 55 Pro',
-    description: 'Learn how to properly clean, maintain, and protect your LVP, Hardwood, Laminate, and Carpet to preserve your warranty.',
+    description: 'Manufacturer-approved cleaning and maintenance instructions for LVP, engineered hardwood, laminate, and carpet in Pacific Northwest homes.',
     url: `${BASE_URL}/floor-care`,
     type: 'article',
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Floor Care & Maintenance Guide | Floors 55 Pro',
+    description: 'Manufacturer-approved cleaning and maintenance instructions for LVP, engineered hardwood, laminate, and carpet in Pacific Northwest homes.',
+    images: [DEFAULT_OG_IMAGE],
   },
 };
 

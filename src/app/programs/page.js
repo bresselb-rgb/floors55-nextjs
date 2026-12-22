@@ -3,20 +3,29 @@ import React from "react";
 import Link from "next/link";
 
 const BASE_URL = "https://www.floors55pro.com";
+const DEFAULT_OG_IMAGE = "https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/images%2Fheros%2Fmain-hero.jpg?alt=media";
 
 export const metadata = {
-  title: "Flooring Trade & Concierge Programs | Realtors, Builders & Property Managers",
+  title: "Trade & Concierge Flooring Programs",
   description:
-    "Explore Floors 55 Pro specialized flooring programs in Portland and Lake Oswego: Realtor & Homeowner Concierge, Multi-Family Property Management, and Custom Builder Trade Accounts.",
+    "Specialized flooring programs in Portland & Lake Oswego for Realtors, property managers, custom builders, remodelers, and interior designers.",
   alternates: {
     canonical: `${BASE_URL}/programs`,
   },
   openGraph: {
-    title: "Flooring Trade & Concierge Programs | Floors 55 Pro",
+    title: "Trade & Concierge Flooring Programs | Floors 55 Pro",
     description:
-      "Dedicated flooring resources for Portland & Lake Oswego Realtors, Homebuyers/Sellers, Property Managers, and General Contractors.",
+      "Specialized flooring programs in Portland & Lake Oswego for Realtors, property managers, custom builders, remodelers, and interior designers.",
     url: `${BASE_URL}/programs`,
     type: "website",
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Trade & Concierge Flooring Programs | Floors 55 Pro",
+    description:
+      "Specialized flooring programs in Portland & Lake Oswego for Realtors, property managers, custom builders, remodelers, and interior designers.",
+    images: [DEFAULT_OG_IMAGE],
   },
 };
 

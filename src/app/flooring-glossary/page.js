@@ -2,18 +2,26 @@ import React from 'react';
 import Link from 'next/link';
 
 const BASE_URL = 'https://www.floors55pro.com';
+const DEFAULT_OG_IMAGE = 'https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/images%2Fheros%2Fmain-hero.jpg?alt=media';
 
 export const metadata = {
-  title: 'Flooring Glossary: SPC, WPC, Wear Layer, AC Rating & Terms Explained',
-  description: 'Plain-English definitions of key flooring specifications—including SPC vs. WPC, mil wear layers, AC4/AC5 ratings, EIR texture, acclimation, and subfloors.',
+  title: 'Flooring Glossary & Technical Terms',
+  description: 'Plain-English definitions of key flooring specs: SPC vs. WPC, mil wear layers, AC4/AC5 ratings, EIR texture, acclimation, and subfloor prep.',
   alternates: {
     canonical: `${BASE_URL}/flooring-glossary`,
   },
   openGraph: {
     title: 'Flooring Glossary & Technical Terms | Floors 55 Pro',
-    description: 'From SPC and WPC to Wear Layers and AC Ratings, understand flooring specifications in plain English.',
+    description: 'Plain-English definitions of key flooring specs: SPC vs. WPC, mil wear layers, AC4/AC5 ratings, EIR texture, acclimation, and subfloor prep.',
     url: `${BASE_URL}/flooring-glossary`,
     type: 'article',
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Flooring Glossary & Technical Terms | Floors 55 Pro',
+    description: 'Plain-English definitions of key flooring specs: SPC vs. WPC, mil wear layers, AC4/AC5 ratings, EIR texture, acclimation, and subfloor prep.',
+    images: [DEFAULT_OG_IMAGE],
   },
 };
 

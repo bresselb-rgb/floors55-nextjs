@@ -2,18 +2,26 @@ import React from 'react';
 import Link from 'next/link';
 
 const BASE_URL = 'https://www.floors55pro.com';
+const DEFAULT_OG_IMAGE = 'https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/images%2Fheros%2Fmain-hero.jpg?alt=media';
 
 export const metadata = {
-  title: 'Flooring FAQ: LVP, Laminate, Hardwood & Installation | Portland & Lake Oswego',
-  description: 'Expert answers to common flooring questions from our Portland and Lake Oswego showrooms—covering LVP over tile, underlayment pads, T-moldings, pet-friendly floors, and care.',
+  title: 'Flooring FAQ & Technical Answers',
+  description: 'Answers to common flooring questions from our Portland & Lake Oswego showrooms: LVP over tile, underlayment pads, T-moldings, pets, and floor care.',
   alternates: {
     canonical: `${BASE_URL}/faq`,
   },
   openGraph: {
-    title: 'Flooring FAQ: LVP, Laminate, Hardwood & Installation | Floors 55 Pro',
-    description: 'Expert answers to common flooring questions from our Portland and Lake Oswego showrooms.',
+    title: 'Flooring FAQ & Technical Answers | Floors 55 Pro',
+    description: 'Answers to common flooring questions from our Portland & Lake Oswego showrooms: LVP over tile, underlayment pads, T-moldings, pets, and floor care.',
     url: `${BASE_URL}/faq`,
     type: 'website',
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Flooring FAQ & Technical Answers | Floors 55 Pro',
+    description: 'Answers to common flooring questions from our Portland & Lake Oswego showrooms: LVP over tile, underlayment pads, T-moldings, pets, and floor care.',
+    images: [DEFAULT_OG_IMAGE],
   },
 };
 

@@ -15,24 +15,33 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const DEFAULT_OG_IMAGE = 'https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/images%2Fheros%2Fmain-hero.jpg?alt=media';
+
 export const metadata = {
   metadataBase: new URL('https://www.floors55pro.com'),
   alternates: {
     canonical: './',
   },
   title: {
-    default: 'Floors 55 Pro | Portland & Lake Oswego Flooring Showrooms & Trade Portal',
+    default: 'Floors 55 Pro | Portland & Lake Oswego Flooring Showrooms',
     template: '%s | Floors 55 Pro',
   },
-  description: 'Portland and Lake Oswego flooring showrooms and B2B trade portal for contractors, custom builders, realtors, designers, and property managers. Trade pricing on LVP, hardwood, carpet, laminate & tile with local warehouse will-call.',
+  description: 'Portland & Lake Oswego flooring showrooms and B2B trade portal. Shop LVP, hardwood, carpet, laminate & tile with Local Warehouse Will-Call.',
   keywords: 'Portland flooring showroom, Lake Oswego flooring showroom, trade flooring pricing Portland, contractor flooring supplier Oregon, LVP flooring Portland, property management flooring, on-site flooring takeoffs, Floors 55 Pro',
   openGraph: {
-    title: 'Floors 55 Pro | Portland & Lake Oswego Flooring Showrooms & Trade Portal',
-    description: 'Portland & Lake Oswego flooring showrooms, exclusive B2B trade pricing, on-site project measures, and local warehouse will-call for Pacific Northwest pros and homeowners.',
+    title: 'Floors 55 Pro | Portland & Lake Oswego Flooring Showrooms',
+    description: 'Portland & Lake Oswego flooring showrooms, B2B trade pricing, on-site measures, and Local Warehouse Will-Call for Pacific Northwest pros.',
     url: 'https://www.floors55pro.com',
     siteName: 'Floors 55 Pro',
     locale: 'en_US',
     type: 'website',
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Floors 55 Pro | Portland & Lake Oswego Flooring Showrooms',
+    description: 'Portland & Lake Oswego flooring showrooms, B2B trade pricing, on-site measures, and Local Warehouse Will-Call for Pacific Northwest pros.',
+    images: [DEFAULT_OG_IMAGE],
   },
 };
 
@@ -56,8 +65,8 @@ export default function RootLayout({ children }) {
         "name": "Floors 55 Pro",
         "url": "https://www.floors55pro.com",
         "logo": "https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/images%2Ff55-pros-logo.jpg?alt=media",
-        "image": "https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/images%2Fheros%2Fmain-hero.jpg?alt=media",
-        "description": "Portland and Lake Oswego flooring showrooms and B2B trade portal providing exclusive trade pricing, on-site project measures, local warehouse will-call, and installation by request for contractors, builders, realtors, designers, property managers, and homeowners.",
+        "image": DEFAULT_OG_IMAGE,
+        "description": "Portland and Lake Oswego flooring showrooms and B2B trade portal providing exclusive trade pricing, on-site project measures, Local Warehouse Will-Call, and installation by request for contractors, builders, realtors, designers, property managers, and homeowners.",
         "telephone": "+1-503-662-9230",
         "parentOrganization": {
           "@type": "HomeAndConstructionBusiness",

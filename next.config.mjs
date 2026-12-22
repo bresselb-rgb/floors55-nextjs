@@ -13,6 +13,16 @@ const nextConfig = {
   async headers() {
     return [
       {
+        // Prevent raw sitemap.xml from appearing in Google search results while keeping URLs crawlable
+        source: '/sitemap.xml',
+        headers: [
+          {
+            key: 'X-Robots-Tag',
+            value: 'noindex',
+          },
+        ],
+      },
+      {
         // Apply these headers to all routes in your application
         source: '/(.*)',
         headers: [

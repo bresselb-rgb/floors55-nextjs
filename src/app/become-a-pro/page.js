@@ -1,10 +1,28 @@
 import React from 'react';
 import Link from 'next/link';
 
-// Inject perfect SEO tags for this specific page
+const BASE_URL = 'https://www.floors55pro.com';
+const DEFAULT_OG_IMAGE = 'https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/images%2Fheros%2Fmain-hero.jpg?alt=media';
+
 export const metadata = {
-  title: "Open a Wholesale Flooring Account | Floors 55 Pro Portland",
-  description: "Apply for a trade-only flooring account. Get wholesale pricing, a dedicated account manager, and access to our Portland and Lake Oswego showrooms.",
+  title: "Open a Wholesale Flooring Account",
+  description: "Apply for a trade-only flooring account for wholesale pricing, a dedicated rep, white-label tools, and our Portland & Lake Oswego showrooms.",
+  alternates: {
+    canonical: `${BASE_URL}/become-a-pro`,
+  },
+  openGraph: {
+    title: "Open a Wholesale Flooring Account | Floors 55 Pro",
+    description: "Apply for a trade-only flooring account for wholesale pricing, a dedicated rep, white-label tools, and our Portland & Lake Oswego showrooms.",
+    url: `${BASE_URL}/become-a-pro`,
+    type: "website",
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Open a Wholesale Flooring Account | Floors 55 Pro",
+    description: "Apply for a trade-only flooring account for wholesale pricing, a dedicated rep, white-label tools, and our Portland & Lake Oswego showrooms.",
+    images: [DEFAULT_OG_IMAGE],
+  },
 };
 
 export default function BecomeAProPage() {

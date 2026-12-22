@@ -91,20 +91,41 @@ export async function generateMetadata({ params, searchParams }) {
   const rawRetail = data.retailPrice ? parseFloat(data.retailPrice) : (currentPrice * 2.2);
   const retailFormatted = (rawRetail > 0 ? rawRetail : 4.99).toFixed(2);
   const unitLabel = data.unit || 'sqft';
-  const categoryClean = data.category || 'Flooring';
-  const titleWithCat = buildCleanProductHeading(title, categoryClean);
-  const fullSeoTitle = `${titleWithCat} | Portland & Lake Oswego`;
+  const rawCategory = data.category || 'Flooring';
+  const compactCategory = rawCategory === 'Luxury Vinyl (LVP)'
+    ? 'LVP'
+    : rawCategory === 'Trim & Molding'
+    ? 'Trim'
+    : rawCategory;
 
-  const seoDesc = `Shop ${titleWithCat} with fast local warehouse will-call or turnkey installation. Listed at $${retailFormatted}/${unitLabel} retail—verified pros sign in for trade pricing. Call or text (503) 662-9230 for a quote!`;
+  const activeSku = String((isPrivate || data.usePrivateName) ? (data.privateSku || data.sku || id) : (data.sku || id)).trim();
+  const needsSku = (data.isAccessory === true || /originals\s+(classics|premium)/i.test(title))
+    && activeSku
+    && !title.toLowerCase().includes(activeSku.toLowerCase());
+  const titleWithSku = needsSku ? `${title} (${activeSku})` : title;
+  const baseHeading = buildCleanProductHeading(titleWithSku, compactCategory).replace(/\s+/g, ' ').trim();
+
+  let seoTitle;
+  if (baseHeading.length <= 44) {
+    seoTitle = baseHeading;
+  } else if (baseHeading.length <= 48) {
+    seoTitle = { absolute: `${baseHeading} | Floors 55` };
+  } else {
+    seoTitle = { absolute: cleanTruncate(baseHeading, 60) };
+  }
+
+  const rawSeoDesc = `Shop ${baseHeading} at $${retailFormatted}/${unitLabel} retail with Local Warehouse Will-Call in Portland & Lake Oswego. Pros sign in for trade pricing—(503) 662-9230.`;
+  const seoDesc = cleanTruncate(rawSeoDesc, 158);
+  const ogTitle = typeof seoTitle === 'string' ? `${seoTitle} | Floors 55 Pro` : seoTitle.absolute;
 
   const imageUrl = getGridImgUrl(data);
 
   return {
-    // Root layout.js automatically appends "| Floors 55 Pro Portal"
-    title: fullSeoTitle,
+    title: seoTitle,
     description: seoDesc,
+    ...(data.isAccessory === true ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
-        title: `${titleWithCat} | Portland & Lake Oswego Showrooms`,
+        title: ogTitle,
         description: seoDesc,
         url: `${BASE_URL}/product/${id}`,
         images: [{ url: imageUrl, width: 1200, height: 630 }],
@@ -112,7 +133,7 @@ export async function generateMetadata({ params, searchParams }) {
     },
     twitter: {
         card: 'summary_large_image',
-        title: `${titleWithCat} | Portland & Lake Oswego Showrooms`,
+        title: ogTitle,
         description: seoDesc,
         images: [imageUrl]
     },

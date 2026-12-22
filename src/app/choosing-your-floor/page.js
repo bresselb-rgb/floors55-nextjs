@@ -2,18 +2,26 @@ import React from 'react';
 import Link from 'next/link';
 
 const BASE_URL = 'https://www.floors55pro.com';
+const DEFAULT_OG_IMAGE = 'https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/images%2Fheros%2Fmain-hero.jpg?alt=media';
 
 export const metadata = {
-  title: 'How to Choose Flooring: LVP vs. Hardwood, Laminate & Carpet | Portland & Lake Oswego',
-  description: 'Compare Luxury Vinyl Plank (LVP), Engineered Hardwood, Waterproof Laminate, Tile, and Carpet for Pacific Northwest homes, pets, kids, and moisture-prone rooms.',
+  title: 'How to Choose the Right Flooring',
+  description: 'Compare LVP, engineered hardwood, waterproof laminate, tile, and carpet for Pacific Northwest homes, pets, kids, and moisture-prone rooms.',
   alternates: {
     canonical: `${BASE_URL}/choosing-your-floor`,
   },
   openGraph: {
-    title: 'How to Choose the Best Flooring | Floors 55 Pro',
-    description: 'Compare LVP, Engineered Hardwood, Waterproof Laminate, Tile, and Carpet with our Portland & Lake Oswego flooring specialists.',
+    title: 'How to Choose the Right Flooring | Floors 55 Pro',
+    description: 'Compare LVP, engineered hardwood, waterproof laminate, tile, and carpet for Pacific Northwest homes, pets, kids, and moisture-prone rooms.',
     url: `${BASE_URL}/choosing-your-floor`,
     type: 'article',
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'How to Choose the Right Flooring | Floors 55 Pro',
+    description: 'Compare LVP, engineered hardwood, waterproof laminate, tile, and carpet for Pacific Northwest homes, pets, kids, and moisture-prone rooms.',
+    images: [DEFAULT_OG_IMAGE],
   },
 };
 

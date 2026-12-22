@@ -10,14 +10,15 @@ import ProgramShareButton from "../../../components/ProgramShareButton";
 export const dynamic = "force-dynamic";
 
 const BASE_URL = "https://www.floors55pro.com";
+const DEFAULT_OG_IMAGE = "https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/images%2Fheros%2Fmain-hero.jpg?alt=media";
 
 const PROGRAM_DATA = {
   realtors: {
     slug: "realtors",
     isClientFacingResource: true,
-    metaTitle: "Realtor & Homeowner Flooring Concierge | Pre-Listing & Move-In | Portland & Lake Oswego",
+    metaTitle: "Realtor & Homeowner Flooring Concierge",
     metaDesc:
-      "A streamlined flooring resource for Portland & Lake Oswego Realtors and their buyers or sellers. Fast pre-listing carpet & LVP refreshes, escrow repair estimates, and turnkey installation.",
+      "Flooring concierge for Portland & Lake Oswego Realtors, buyers, and sellers: fast pre-listing carpet and LVP refreshes, escrow quotes, and installation.",
     heroBadge: "Realtor & Homeowner Flooring Concierge",
     heroTitle: "Fast, Turnkey Flooring for Home Sellers, Buyers & Real Estate Agents",
     heroSubtitle:
@@ -138,9 +139,9 @@ const PROGRAM_DATA = {
   "property-management": {
     slug: "property-management",
     isClientFacingResource: false,
-    metaTitle: "Multi-Family & Property Management Flooring Supplier | Portland & SW Washington",
+    metaTitle: "Property Management Flooring Supplier",
     metaDesc:
-      "Wholesale unit-turnover LVP and commercial carpet for Portland, Beaverton, Hillsboro & Vancouver WA property managers. Standardized dye-lots, fast will-call & turn crews.",
+      "Wholesale unit-turnover LVP and commercial carpet for Portland & SW WA property managers. Standardized dye-lots, Local Warehouse Will-Call, and turn crews.",
     heroBadge: "Multi-Family & Commercial Property Management",
     heroTitle: "Standardized Unit-Turnover Flooring & Rapid Will-Call for Property Managers",
     heroSubtitle:
@@ -257,9 +258,9 @@ const PROGRAM_DATA = {
   "builders-remodelers": {
     slug: "builders-remodelers",
     isClientFacingResource: false,
-    metaTitle: "Wholesale Flooring for Custom Builders, GCs & Designers | Portland & Lake Oswego",
+    metaTitle: "Builder, GC & Designer Flooring Program",
     metaDesc:
-      "B2B wholesale flooring portal for Portland & Lake Oswego general contractors, custom home builders, and interior designers. White-label client boards, on-site takeoffs & trade pricing.",
+      "B2B wholesale flooring for Portland & Lake Oswego builders, GCs, and designers: white-label client boards, on-site takeoffs, and trade pricing.",
     heroBadge: "For Custom Builders, GCs & Interior Designers",
     heroTitle: "Wholesale Trade Pricing & White-Label Client Presentations for Builders",
     heroSubtitle:
@@ -402,10 +403,17 @@ export async function generateMetadata({ params }) {
       canonical: `${BASE_URL}/programs/${program.slug}`,
     },
     openGraph: {
-      title: program.metaTitle,
+      title: `${program.metaTitle} | Floors 55 Pro`,
       description: program.metaDesc,
       url: `${BASE_URL}/programs/${program.slug}`,
       type: "website",
+      images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${program.metaTitle} | Floors 55 Pro`,
+      description: program.metaDesc,
+      images: [DEFAULT_OG_IMAGE],
     },
   };
 }

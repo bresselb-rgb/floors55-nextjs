@@ -2,18 +2,26 @@ import React from 'react';
 import Link from 'next/link';
 
 const BASE_URL = 'https://www.floors55pro.com';
+const DEFAULT_OG_IMAGE = 'https://firebasestorage.googleapis.com/v0/b/floors-55.firebasestorage.app/o/images%2Fheros%2Fmain-hero.jpg?alt=media';
 
 export const metadata = {
-  title: 'Understanding Flooring Warranties: Wear vs. Structural Coverage',
-  description: 'Learn what residential and commercial flooring warranties actually cover, the difference between wear and structural guarantees, and the 4 mistakes that void coverage.',
+  title: 'Flooring Warranties Guide',
+  description: 'Learn what residential and commercial flooring warranties cover, wear vs. structural guarantees, and common mistakes that void manufacturer coverage.',
   alternates: {
     canonical: `${BASE_URL}/warranties`,
   },
   openGraph: {
-    title: 'Understanding Flooring Warranties | Floors 55 Pro',
-    description: 'Understand wear vs. structural flooring warranties and how to keep your manufacturer guarantee valid.',
+    title: 'Flooring Warranties Guide | Floors 55 Pro',
+    description: 'Learn what residential and commercial flooring warranties cover, wear vs. structural guarantees, and common mistakes that void manufacturer coverage.',
     url: `${BASE_URL}/warranties`,
     type: 'article',
+    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Flooring Warranties Guide | Floors 55 Pro',
+    description: 'Learn what residential and commercial flooring warranties cover, wear vs. structural guarantees, and common mistakes that void manufacturer coverage.',
+    images: [DEFAULT_OG_IMAGE],
   },
 };
 
