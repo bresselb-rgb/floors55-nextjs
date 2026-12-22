@@ -750,7 +750,7 @@ Thank you!`;
                               onChange={e => setEditProposalBrand(e.target.value)} 
                               className="w-full p-3 border border-gray-700 rounded-xl text-sm font-bold bg-gray-800 text-white focus:border-gold outline-none cursor-pointer"
                           >
-                              {!isStaff && <option value="custom">My White-Label Brand</option>}
+                              {!isStaff && <option value="custom">My Custom Branding</option>}
                               <option value="f55">Floors 55 Pro</option>
                               {isStaff && <option value="abbey">Abbey Carpet & Floor</option>}
                               <option value="private">Private Label (Hide Brands)</option>

@@ -141,7 +141,7 @@ export default function LocationsPage() {
                         <span className="text-gray-500">Showrooms &amp; Locations</span>
                     </nav>
                     <p className="text-xs font-bold uppercase tracking-widest text-[#c5a059] mb-2">
-                        White-Label Client Selection &amp; Measure Dispatch
+                        Custom-Branded Client Selection &amp; Measure Dispatch
                     </p>
                     <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-gray-900">
                         Our Trade &amp; Sample Showrooms

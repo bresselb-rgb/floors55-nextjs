@@ -99,7 +99,7 @@ export default function Footer() {
                         </Link>
                         <Link href="/programs/builders-remodelers" className="bg-gray-900/80 border border-gray-800 hover:border-[#c5a059] rounded-xl p-4 transition group block" style={{ textDecoration: 'none' }}>
                             <div className="font-black uppercase tracking-wider text-white group-hover:text-[#c5a059] mb-1">🛠️ Builders &amp; Remodelers</div>
-                            <div className="text-gray-400">Exclusive B2B trade pricing, white-label client boards &amp; takeoffs</div>
+                            <div className="text-gray-400">Exclusive B2B trade pricing, custom-branded client boards &amp; takeoffs</div>
                         </Link>
                     </div>
                 </div>

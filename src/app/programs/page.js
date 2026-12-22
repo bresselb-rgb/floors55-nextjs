@@ -60,10 +60,10 @@ const PROGRAMS_LIST = [
     slug: "builders-remodelers",
     badge: "GCs, Custom Builders & Designers",
     title: "For Builders, Remodelers & Interior Designers",
-    subtitle: "Protected wholesale pricing tiers, white-label client presentations, and on-site project takeoffs.",
+    subtitle: "Protected wholesale pricing, client links with your logo and contact info — not ours — plus on-site takeoffs.",
     highlights: [
       "Protected B2B wholesale pricing on hardwood, LVP, porcelain tile & carpet",
-      "White-label digital Client Selection Boards with your custom margin built in",
+      "Client Selection Boards with your logo, contact info, and custom margin built in",
       "On-site field measures, blueprint takeoffs & 1-page architectural spec sheets",
       "Material-only will-call or full turnkey installation by vetted crews",
     ],

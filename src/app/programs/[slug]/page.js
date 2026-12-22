@@ -260,14 +260,14 @@ const PROGRAM_DATA = {
     isClientFacingResource: false,
     metaTitle: "Builder, GC & Designer Flooring Program",
     metaDesc:
-      "B2B wholesale flooring for Portland & Lake Oswego builders, GCs, and designers: white-label client boards, on-site takeoffs, and trade pricing.",
+      "B2B wholesale flooring for Portland & Lake Oswego builders, GCs, and designers: custom-branded client boards, takeoffs, and trade pricing.",
     heroBadge: "For Custom Builders, GCs & Interior Designers",
-    heroTitle: "Wholesale Trade Pricing & White-Label Client Presentations for Builders",
+    heroTitle: "Wholesale Trade Pricing & Custom-Branded Client Presentations for Builders",
     heroSubtitle:
-      "Stop sending your remodel and custom home clients into big-box retail stores where you lose control of the spec and your margin. Floors 55 Pro combines protected B2B wholesale pricing with white-label digital client boards and two luxury showrooms in Portland and Lake Oswego.",
+      "Stop sending your remodel and custom home clients into big-box retail stores where you lose control of the spec and your margin. Floors 55 Pro combines protected B2B wholesale pricing with client links featuring your logo and contact info — not ours — and two luxury showrooms in Portland and Lake Oswego.",
     shareButtonLabel: "Share Trade Portal with a Builder / Designer",
     shareMessage:
-      "Check out Floors 55 Pro—wholesale flooring portal and white-label showroom for Portland & Lake Oswego builders and designers:",
+      "Check out Floors 55 Pro—wholesale flooring portal with custom-branded client links for Portland & Lake Oswego builders and designers:",
     primaryCtaText: "Request a Pro Trade Account",
     primaryCtaHref: "/quote?program=Builder+Trade+Account",
     secondaryCtaText: "Explore Pro Select Catalog",
@@ -277,7 +277,7 @@ const PROGRAM_DATA = {
       {
         icon: "🛡️",
         tag: "Protected Margins",
-        title: "White-Label Client Selection Boards",
+        title: "Custom-Branded Client Selection Boards",
         desc: "Build digital selection boards for your homeowners with your custom company logo and your exact retail markup percentage baked in. Wholesale costs stay 100% hidden.",
         bullets: [
           "Share magic links showing only your brand name and your custom client price",
@@ -317,7 +317,7 @@ const PROGRAM_DATA = {
       },
       {
         step: "2",
-        title: "Curate a White-Label Client Board",
+        title: "Curate a Branded Client Board",
         desc: "Set your desired margin (e.g. 20%–35%) and send your homeowner a branded selection link—or book them a showroom consultation.",
       },
       {
@@ -361,7 +361,7 @@ const PROGRAM_DATA = {
     faqs: [
       {
         q: "Can I send my homeowner into your Lake Oswego or Portland showroom without them seeing wholesale prices?",
-        a: "Yes. Both our physical showrooms and our digital portal are built to protect your trade margin. When you send a client in—or share a White-Label Client Board link—they only see retail or your custom-set margin pricing.",
+        a: "Yes. Both our physical showrooms and our digital portal are built to protect your trade margin. When you send a client in—or share a Custom-Branded Client Board link—they only see retail or your custom-set margin pricing.",
       },
       {
         q: "How do I generate a 1-page spec sheet for an architect, HOA, or homeowner?",

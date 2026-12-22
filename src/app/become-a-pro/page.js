@@ -6,13 +6,13 @@ const DEFAULT_OG_IMAGE = 'https://firebasestorage.googleapis.com/v0/b/floors-55.
 
 export const metadata = {
   title: "Open a Wholesale Flooring Account",
-  description: "Apply for a trade-only flooring account for wholesale pricing, a dedicated rep, white-label tools, and our Portland & Lake Oswego showrooms.",
+  description: "Apply for a trade-only flooring account with wholesale pricing, a dedicated rep, custom-branded client links, and two Portland metro showrooms.",
   alternates: {
     canonical: `${BASE_URL}/become-a-pro`,
   },
   openGraph: {
     title: "Open a Wholesale Flooring Account | Floors 55 Pro",
-    description: "Apply for a trade-only flooring account for wholesale pricing, a dedicated rep, white-label tools, and our Portland & Lake Oswego showrooms.",
+    description: "Apply for a trade-only flooring account with wholesale pricing, a dedicated rep, custom-branded client links, and two Portland metro showrooms.",
     url: `${BASE_URL}/become-a-pro`,
     type: "website",
     images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }],
@@ -20,7 +20,7 @@ export const metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Open a Wholesale Flooring Account | Floors 55 Pro",
-    description: "Apply for a trade-only flooring account for wholesale pricing, a dedicated rep, white-label tools, and our Portland & Lake Oswego showrooms.",
+    description: "Apply for a trade-only flooring account with wholesale pricing, a dedicated rep, custom-branded client links, and two Portland metro showrooms.",
     images: [DEFAULT_OG_IMAGE],
   },
 };

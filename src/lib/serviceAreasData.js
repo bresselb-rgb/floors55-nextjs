@@ -33,7 +33,7 @@ export const TIER_1_CITIES = [
         driveTime: 'Showroom Hub',
         mapCoords: { x: 48, y: 62 },
         tagline: 'South Metro showroom headquarters & same-day on-site laser measuring.',
-        description: 'Our Lake Oswego showroom at Oswego Village serves as your private, white-label client selection center for the South & West Metro. Send homeowners in to view full-size hardwood, carpet, LVP, and tile samples with your trade margin locked in, or schedule a same-day jobsite laser measure.',
+        description: 'Our Lake Oswego showroom at Oswego Village serves as your private, custom-branded client selection center for the South & West Metro. Send homeowners in to view full-size hardwood, carpet, LVP, and tile samples with your trade margin locked in, or schedule a same-day jobsite laser measure.',
         popularSpecs: ['Wide-Plank European Oak Hardwood', 'Custom Wool & Nylon Broadloom Carpet', 'Large-Format Porcelain Tile & Bullnose'],
         neighborhoods: ['Oswego Village', 'First Addition', 'Lake Grove', 'Westlake', 'Palisades', 'Mountain Park', 'Stafford']
     },
@@ -123,7 +123,7 @@ export const TIER_1_CITIES = [
         driveTime: '14 min',
         mapCoords: { x: 32, y: 46 },
         tagline: 'High-volume residential remodels, apartment turns & durable laminate.',
-        description: 'Easily reached from both our Portland and Lake Oswego showrooms via Hwy 26 and Hwy 217, we serve Beaverton remodelers and multi-family operators with reliable on-site takeoff estimates and white-label client consultations.',
+        description: 'Easily reached from both our Portland and Lake Oswego showrooms via Hwy 26 and Hwy 217, we serve Beaverton remodelers and multi-family operators with reliable on-site takeoff estimates and custom-branded client consultations.',
         popularSpecs: ['Waterproof Rigid Core LVP', 'High-Traffic Multi-Family Carpet', 'Porcelain Kitchen & Bath Tile'],
         neighborhoods: ['Raleigh Hills', 'Cedar Hills', 'Aloha', 'Bethany', 'Progress Ridge', 'Cooper Mountain', 'Murrayhill']
     },
@@ -243,7 +243,7 @@ export const TIER_1_CITIES = [
         driveTime: '24 min',
         mapCoords: { x: 72, y: 24 },
         tagline: 'View-property custom builds, designer tile & premium engineered hardwood.',
-        description: 'Partnering with custom home builders and designers in Camas, Prune Hill, and Washougal to supply high-end hardwood, luxury vinyl, and custom carpet with white-label showroom support.',
+        description: 'Partnering with custom home builders and designers in Camas, Prune Hill, and Washougal to supply high-end hardwood, luxury vinyl, and custom carpet with custom-branded showroom support.',
         popularSpecs: ['European White Oak Hardwood', 'Designer Porcelain & Natural Stone Look Tile', 'Luxury Cut-Pile & Patterned Carpet'],
         neighborhoods: ['Prune Hill', 'Lacamas Lake', 'Crown Park', 'Washougal River']
     }

@@ -382,7 +382,7 @@ export default function Header() {
                 </Link>
               </div>
 
-              <div className="hidden md:flex gap-5 lg:gap-7 text-xs lg:text-sm font-bold uppercase tracking-wider h-full items-center whitespace-nowrap">
+              <div className="hidden md:flex gap-4 lg:gap-6 text-xs lg:text-sm font-bold uppercase tracking-wider h-full items-center whitespace-nowrap">
                 
                 {/* Products Dropdown */}
                 <div className="group relative h-full flex items-center">
@@ -429,7 +429,7 @@ export default function Header() {
                         className={`${isOnAccountPage && activeAccountTab === 'branding' ? 'text-gold border-b-2 border-gold' : 'text-gray-900 hover:text-gold'} transition py-2 whitespace-nowrap flex items-center gap-1`}
                         style={{ textDecoration: 'none' }}
                       >
-                        White-Label
+                        Your Custom Branding
                       </Link>
                     )}
                   </>
@@ -611,7 +611,7 @@ export default function Header() {
                   <Link href="/my-account?tab=proposals" onClick={() => setIsMobileMenuOpen(false)} className={`block py-4 text-sm font-bold uppercase tracking-widest border-b border-gray-50 ${isOnAccountPage && activeAccountTab === 'proposals' ? 'text-gold' : 'text-gray-900'}`} style={{ textDecoration: 'none' }}>Build a Quote</Link>
                   <Link href="/my-account?tab=boards" onClick={() => setIsMobileMenuOpen(false)} className={`block py-4 text-sm font-bold uppercase tracking-widest border-b border-gray-50 ${isOnAccountPage && activeAccountTab === 'boards' ? 'text-gold' : 'text-gray-900'}`} style={{ textDecoration: 'none' }}>Style Boards</Link>
                   {!isStaffUser && (
-                    <Link href="/my-account?tab=branding" onClick={() => setIsMobileMenuOpen(false)} className={`block py-4 text-sm font-bold uppercase tracking-widest border-b border-gray-50 ${isOnAccountPage && activeAccountTab === 'branding' ? 'text-gold' : 'text-gray-900'}`} style={{ textDecoration: 'none' }}>White-Label Setup</Link>
+                    <Link href="/my-account?tab=branding" onClick={() => setIsMobileMenuOpen(false)} className={`block py-4 text-sm font-bold uppercase tracking-widest border-b border-gray-50 ${isOnAccountPage && activeAccountTab === 'branding' ? 'text-gold' : 'text-gray-900'}`} style={{ textDecoration: 'none' }}>Your Custom Branding</Link>
                   )}
                 </div>
               )}

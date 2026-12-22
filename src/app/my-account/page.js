@@ -193,7 +193,7 @@ function MyAccountContent() {
                 await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', user.uid), {
                     isWhiteLabelEnabled: checked
                 });
-                triggerToast(checked ? "White-Label Enabled" : "White-Label Disabled");
+                triggerToast(checked ? "Custom Branding Enabled" : "Custom Branding Disabled");
             } catch (err) {
                 console.error("Failed to save toggle state", err);
             }
@@ -320,7 +320,7 @@ function MyAccountContent() {
                             onClick={() => switchTab('branding')} 
                             className={`py-3 px-2 md:px-4 font-black text-[10px] md:text-xs uppercase tracking-widest whitespace-nowrap border-b-2 transition-all outline-none cursor-pointer ${activeTab === 'branding' ? 'border-gold text-black' : 'border-transparent text-gray-400 hover:text-gray-800'}`}
                         >
-                            White-Label Setup
+                            Your Custom Branding
                         </button>
                     )}
                 </div>
@@ -408,7 +408,7 @@ function MyAccountContent() {
                                     {isWhiteLabelActive && !isStaff && (
                                         <label className="flex items-center gap-2 text-xs font-bold text-gray-700 cursor-pointer">
                                             <input type="radio" name="linkBrand" checked={linkBranding === 'custom'} onChange={() => setLinkBranding('custom')} className="accent-black w-4 h-4" />
-                                            My White-Label Brand
+                                            My Custom Branding
                                         </label>
                                     )}
                                     <label className="flex items-center gap-2 text-xs font-bold text-gray-700 cursor-pointer">
@@ -525,7 +525,7 @@ function MyAccountContent() {
                         {/* INLINE QUICK GUIDE: BRANDING */}
                         <div className="bg-blue-50 border border-blue-100 rounded-2xl p-5 shadow-inner">
                             <h4 className="text-blue-900 font-black text-xs uppercase tracking-widest mb-2 flex items-center gap-2">
-                                <span className="text-base">📘</span> Quick Guide: White-Label Setup
+                                <span className="text-base">📘</span> Quick Guide: Your Custom Branding
                             </h4>
                             <ul className="text-blue-800 text-xs space-y-1.5 list-disc pl-5 leading-relaxed font-medium m-0">
                                 <li><strong>Make it Yours:</strong> Upload your company logo and brand colors to replace the Floors 55 brand on all shared links and proposals.</li>
@@ -536,11 +536,11 @@ function MyAccountContent() {
                         <div className="bg-white p-6 md:p-8 rounded-2xl shadow-md border border-gray-200 relative overflow-hidden">
                             <div className="flex flex-col md:flex-row md:justify-between md:items-start mb-6 gap-4 border-b border-gray-100 pb-6">
                                 <div>
-                                    <h2 className="text-xl font-black mb-1 uppercase tracking-tight">White-Label Branding</h2>
-                                    <p className="text-sm text-gray-500 max-w-lg">Customize the portal to look exactly like your own website when sharing presentation links and catalogs with your clients.</p>
+                                    <h2 className="text-xl font-black mb-1 uppercase tracking-tight">Your Custom Branding</h2>
+                                    <p className="text-sm text-gray-500 max-w-lg">Client links with your logo and contact info — not ours. Customize shared presentation links and catalogs for your clients.</p>
                                 </div>
                                 <div className="shrink-0 bg-gray-50 p-4 rounded-xl border border-gray-200 w-full md:w-auto flex items-center justify-between gap-4">
-                                    <span className="text-sm font-bold text-gray-900">Enable White-Label</span>
+                                    <span className="text-sm font-bold text-gray-900">Enable Custom Branding</span>
                                     <label className="relative inline-flex items-center cursor-pointer">
                                       <input type="checkbox" checked={isWhiteLabelActive} onChange={(e) => handleToggleWhiteLabel(e.target.checked)} className="sr-only peer" />
                                       <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gold"></div>
@@ -671,9 +671,9 @@ function MyAccountContent() {
                             <div className="flex gap-4">
                                 <div className="w-8 h-8 rounded-full bg-gold/20 text-gold flex items-center justify-center font-black shrink-0">1</div>
                                 <div>
-                                    <h4 className="font-bold text-gray-900 text-sm">White-Label Branding (Optional)</h4>
+                                    <h4 className="font-bold text-gray-900 text-sm">Your Custom Branding (Optional)</h4>
                                     <p className="text-xs text-gray-600 mt-1 leading-relaxed">
-                                        Navigate to the "White-Label Setup" tab to upload your company logo and pick your brand colors. <br/>
+                                        Navigate to the "Your Custom Branding" tab to upload your company logo and pick your brand colors. <br/>
                                         <strong className="text-black bg-gray-100 px-1.5 py-0.5 rounded mt-1 inline-block">Note: This is entirely optional!</strong> If you leave your branding disabled, your client links will automatically default to a beautifully clean, highly professional Floors 55 design.
                                     </p>
                                 </div>

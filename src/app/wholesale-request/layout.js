@@ -4,13 +4,13 @@ const DEFAULT_OG_IMAGE = 'https://firebasestorage.googleapis.com/v0/b/floors-55.
 
 export const metadata = {
   title: 'Apply for a Wholesale Trade Account',
-  description: 'Request a Floors 55 Pro trade account for wholesale flooring pricing, dedicated rep support, white-label boards, and Local Warehouse Will-Call.',
+  description: 'Request a Floors 55 Pro trade account for wholesale pricing, rep support, custom-branded client links, and Local Warehouse Will-Call.',
   alternates: {
     canonical: `${BASE_URL}/wholesale-request`,
   },
   openGraph: {
     title: 'Apply for a Wholesale Trade Account | Floors 55 Pro',
-    description: 'Request a Floors 55 Pro trade account for wholesale flooring pricing, dedicated rep support, white-label boards, and Local Warehouse Will-Call.',
+    description: 'Request a Floors 55 Pro trade account for wholesale pricing, rep support, custom-branded client links, and Local Warehouse Will-Call.',
     url: `${BASE_URL}/wholesale-request`,
     type: 'website',
     images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630 }],
@@ -18,7 +18,7 @@ export const metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Apply for a Wholesale Trade Account | Floors 55 Pro',
-    description: 'Request a Floors 55 Pro trade account for wholesale flooring pricing, dedicated rep support, white-label boards, and Local Warehouse Will-Call.',
+    description: 'Request a Floors 55 Pro trade account for wholesale pricing, rep support, custom-branded client links, and Local Warehouse Will-Call.',
     images: [DEFAULT_OG_IMAGE],
   },
 };
