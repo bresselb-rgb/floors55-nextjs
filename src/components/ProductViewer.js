@@ -92,6 +92,22 @@ function ProductViewerContent({ initialProduct, hideBadges }) {
             const proParam = searchParams.get('pro');
             const cbParam = searchParams.get('cb'); 
             const plParam = searchParams.get('pl');
+            const refShortParam = searchParams.get('ref_s');
+            if (refShortParam) {
+                getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'short_links', refShortParam))
+                    .then((shortSnap) => {
+                        if (shortSnap.exists()) {
+                            sessionStorage.setItem('verified_pro_referral', JSON.stringify({
+                                type: 'short_link',
+                                refId: refShortParam,
+                                proId: proParam || null,
+                                brand: sessionStorage.getItem('client_brand') || 'Shared Pro Link',
+                                verifiedAt: Date.now()
+                            }));
+                        }
+                    })
+                    .catch(() => {});
+            }
 
             if (plParam === '1') {
                 sessionStorage.setItem('private_label', 'true');
@@ -143,6 +159,13 @@ function ProductViewerContent({ initialProduct, hideBadges }) {
                             }
                             
                             sessionStorage.setItem('magic_link_client', 'true');
+                            sessionStorage.setItem('verified_pro_referral', JSON.stringify({
+                                type: 'pro_link',
+                                refId: proParam,
+                                proId: proParam,
+                                brand: isAbbey ? 'Abbey Carpet & Floor' : (pData.business || 'Premium Floors'),
+                                verifiedAt: Date.now()
+                            }));
                             
                             const colorParam = urlColorSku ? `?color=${urlColorSku}` : '';
                             window.location.replace(`${window.location.pathname}${colorParam}`);
@@ -1391,6 +1414,7 @@ function ProductViewerContent({ initialProduct, hideBadges }) {
                             sessionStorage.removeItem('active_curation_board_id');
                             sessionStorage.removeItem('active_curation_board_name');
                             sessionStorage.removeItem('client_margin');
+                            sessionStorage.removeItem('verified_pro_referral');
                             router.push('/my-account#boards');
                         }}
                         className="relative overflow-hidden bg-red-500 hover:bg-red-600 text-white px-6 py-2.5 rounded-xl font-black text-xs uppercase tracking-widest transition-colors w-full sm:w-auto text-center cursor-pointer outline-none shrink-0 shadow-[0_0_15px_rgba(239,68,68,0.5)] group"

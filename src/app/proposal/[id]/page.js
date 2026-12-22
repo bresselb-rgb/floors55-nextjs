@@ -92,6 +92,13 @@ export default function ProposalPage({ params }) {
             sessionStorage.setItem('client_text', bText);
             sessionStorage.setItem('client_margin', mgn);
             sessionStorage.setItem('magic_link_client', 'true');
+            sessionStorage.setItem('verified_pro_referral', JSON.stringify({
+                type: 'proposal',
+                refId: proposalId,
+                proId: quote.proId || null,
+                brand: bName,
+                verifiedAt: Date.now()
+            }));
             
             if (isPrivateLabel) sessionStorage.setItem('private_label', 'true');
             else sessionStorage.removeItem('private_label');

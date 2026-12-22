@@ -206,6 +206,11 @@ export default async function ShortLinkRedirect({ params }) {
         const data = docSnap.data();
         if (data.target) {
           targetUrl = data.target;
+          // Preserve the verified short-link code for downstream /order-sample referral checks
+          if (typeof targetUrl === 'string' && !targetUrl.includes('ref_s=')) {
+            const sep = targetUrl.includes('?') ? '&' : '?';
+            targetUrl = `${targetUrl}${sep}ref_s=${encodeURIComponent(code)}`;
+          }
         }
       }
   } catch (e) {

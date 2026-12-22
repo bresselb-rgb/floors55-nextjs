@@ -611,6 +611,13 @@ function CategoryViewerContent({ initialCategory }) {
                             }
                             
                             sessionStorage.setItem('magic_link_client', 'true');
+                            sessionStorage.setItem('verified_pro_referral', JSON.stringify({
+                                type: 'pro_link',
+                                refId: proParam,
+                                proId: proParam,
+                                brand: pData.business || 'Premium Floors',
+                                verifiedAt: Date.now()
+                            }));
                         }
                     } catch(err) {
                         console.error("Error fetching pro branding:", err);
@@ -1369,6 +1376,7 @@ function CategoryViewerContent({ initialCategory }) {
               onClick={() => { 
                   sessionStorage.removeItem('client_margin'); 
                   sessionStorage.removeItem('client_brand'); 
+                  sessionStorage.removeItem('verified_pro_referral');
                   sessionStorage.removeItem('client_logo');
                   sessionStorage.removeItem('client_bg');
                   sessionStorage.removeItem('client_text');

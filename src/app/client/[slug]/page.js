@@ -32,7 +32,7 @@ export default function ClientBoardPage({ params }) {
 
                 const boardDoc = querySnapshot.docs[0];
                 const boardData = boardDoc.data();
-                if (isMounted) setBoard(boardData);
+                if (isMounted) setBoard({ ...boardData, _id: boardDoc.id });
 
                 if (boardData.proId) {
                     const proRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', boardData.proId);
@@ -106,6 +106,14 @@ export default function ClientBoardPage({ params }) {
             sessionStorage.setItem('client_text', bText);
             sessionStorage.setItem('client_margin', mgn);
             sessionStorage.setItem('magic_link_client', 'true');
+            sessionStorage.setItem('verified_pro_referral', JSON.stringify({
+                type: 'client_board',
+                refId: board._id || null,
+                slug,
+                proId: board.proId || null,
+                brand: bName,
+                verifiedAt: Date.now()
+            }));
             
             if (isPrivateLabel) sessionStorage.setItem('private_label', 'true');
             else sessionStorage.removeItem('private_label');
